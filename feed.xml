@@ -1,4 +1,261 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Mon, 23 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>Azure Pipelines to publish Hugo blog on Github Pages</title><link>https://www.fabmoll.be/posts/AzurePipelinesToPublishHugoBlogOnGitHubPages.html</link><pubDate>Mon, 23 Nov 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/AzurePipelinesToPublishHugoBlogOnGitHubPages.html</guid><description>Keep the sources private in Azure Repos, host the site for free on GitHub Pages, and let a daily build publish scheduled posts on their day.</description><content:encoded><![CDATA[<p>Most tutorials about Hugo and GitHub Pages assume everything lives on GitHub and use GitHub Actions. My setup is a bit different:</p>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Mon, 30 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A home that speaks only when it matters (1/6): tidying up with packages</title><link>https://www.fabmoll.be/posts/TidyUpHomeAssistantWithPackages.html</link><pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/TidyUpHomeAssistantWithPackages.html</guid><description>First part of a series about rebuilding my Home Assistant setup: grouping the configuration by feature with packages, and centralising notifications in one engine, one confirmation script and one router for Telegram buttons.</description><content:encoded><![CDATA[<p>My Home Assistant had grown the way most installations grow: one automation at a time, one helper at a time, each in whatever file the UI or a tutorial put it in. It worked, but nobody, me included, could tell where a feature started and where it ended.</p>
+<p>Over the last weeks I rebuilt a big part of it, with one idea in mind: <strong>a home that only speaks when it matters</strong>. The dashboard and the notifications should show what needs an action, and keep everything else available but out of the way.</p>
+<p>This series tells how I did it, one step per week. It is more about the approach than about copying YAML:</p>
+<ol>
+<li><strong>Tidying up with packages</strong> (this post)</li>
+<li>An app-like dashboard</li>
+<li>Alerts worth having</li>
+<li>Weather, pollen and the health of the house</li>
+<li>One dashboard, several people</li>
+<li>Building all this with an AI assistant</li>
+</ol>
+<h2 id="group-by-feature-not-by-file-type">Group by feature, not by file type</h2>
+<p>By default, Home Assistant splits your configuration by <em>type</em>: automations in <code>automations.yaml</code>, scripts in <code>scripts.yaml</code>, helpers in the UI, template sensors in <code>configuration.yaml</code>. A feature like &quot;notifications&quot; ends up spread over four places.</p>
+<p><strong>Packages</strong> let you do the opposite: one file per feature, containing everything that feature needs.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="c"># configuration.yaml</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">homeassistant</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">packages</span><span class="p">:</span><span class="w"> </span>!<span class="l">include_dir_named packages</span><span class="w">
+</span></span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="c"># packages/batteries.yaml</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">template</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">sensor</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Low batteries</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="c"># ...</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">automation</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">battery_alert</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="c"># ...</span><span class="w">
+</span></span></span></code></pre></div><p>The rule I now follow:</p>
+<ul>
+<li><strong>A feature that is stable and reusable goes into a package</strong>, automations included. I can read it, version it, copy it or delete it as one unit.</li>
+<li><strong>Everyday automations that I tweak with the mouse stay in the UI</strong>, in <code>automations.yaml</code>. The UI editor can only edit that file, and it rewrites it entirely when you save (comments included), so hand-written YAML has no business there.</li>
+</ul>
+<div class="callout callout-note" role="note">
+  <p class="callout-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 9h.01" /> <path d="M11 12h1v4h1" /> </svg><span>Note</span></p>
+  <p>Automations in a package show up in the UI with their traces, and you can enable or disable them, but the visual editor is read-only for them. That is the trade-off.</p>
+</div><p>A few things I learned the hard way:</p>
+<ul>
+<li><code>packages:</code> must be <strong>under</strong> <code>homeassistant:</code>. At the root of <code>configuration.yaml</code>, Home Assistant looks for an integration called &quot;packages&quot; and complains.</li>
+<li>You can declare <code>automation:</code> several times with a label (<code>automation ui:</code>, <code>automation manual:</code>): Home Assistant only looks at the first word. Handy to keep the UI file and a folder of hand-written automations side by side.</li>
+<li>Some integrations simply do not load from a package in some setups. When a daily <code>utility_meter</code> refused to appear, with nothing in the logs, I created it as a <strong>helper in the UI</strong> instead. Same entity, two minutes, problem gone. Not everything has to be YAML.</li>
+</ul>
+<h2 id="one-way-to-send-a-notification">One way to send a notification</h2>
+<div class="callout callout-note" role="note">
+  <p class="callout-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 9h.01" /> <path d="M11 12h1v4h1" /> </svg><span>Setting up Telegram</span></p>
+  <p>I will not repeat the Telegram setup here: the official documentation covers it well. Create a bot with BotFather following the <a href="https://core.telegram.org/bots/tutorial">Telegram bot tutorial</a>, then add it to Home Assistant with the <a href="https://www.home-assistant.io/integrations/telegram_bot/">Telegram bot integration</a>. Limit it to your own chats (allowed chat IDs). Once your bot can send a message from <strong>Developer tools → Actions</strong>, everything below works as is.</p>
+</div><p>The second change was notifications. Every automation used to call its own notify service, with its own message format. I replaced that with three building blocks.</p>
+<h3 id="1-one-notification-engine">1. One notification engine</h3>
+<p>A single script, <code>notification_engine</code>, takes <em>who</em>, a title, a message and optional extras (a link, a camera snapshot, Telegram buttons). It decides how to deliver: the companion app for a phone, Telegram for the family group. Automations no longer know or care.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl">- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">script.notification_engine</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">who</span><span class="p">:</span><span class="w"> </span><span class="l">family_group</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="l">It is raining and the shutters are open</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">buttons</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;🪟 Close:/run close_shutters, Ignore:/ignore&#34;</span><span class="w">
+</span></span></span></code></pre></div><p>The trick that makes it robust: <strong>every optional field gets a default</strong> at the top of the script, and each destination has its own branch in a <code>choose</code>. The mobile app and Telegram do not accept the same extra data, so sending one common payload to both was the source of half my errors.</p>
+<details>
+<summary>Show the full notification engine</summary>
+<p>Replace <code>phone_1</code>, <code>phone_2</code> and the <code>notify.mobile_app_…</code> actions with your own devices. <code>family_group</code> sends to the Telegram chat configured in the integration.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">script</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">notification_engine</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l">Notification engine</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l">queued</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">fields</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">who</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Who?</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">select</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">options</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="l">phone_1</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="l">phone_2</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="l">family_group</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">title</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Title</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">text</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Message</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">text</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">url</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Link (opened on tap in the app, added to the text on Telegram)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">text</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">camera_entity</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Camera snapshot (mobile app)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">entity</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">domain</span><span class="p">:</span><span class="w"> </span><span class="l">camera</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">buttons</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Telegram buttons, e.g. &#34;Close:/run close_shutters, Ignore:/ignore&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">text</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">sequence</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="c"># Defaults: an empty field becomes an empty string</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">title_</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ title | default(&#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">link</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ url | default(&#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">camera</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ camera_entity | default(&#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">btns</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ buttons | default(&#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">mobile_target</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ {&#39;phone_1&#39;: &#39;notify.mobile_app_phone_1&#39;,
+</span></span></span><span class="line"><span class="cl"><span class="sd">                &#39;phone_2&#39;: &#39;notify.mobile_app_phone_2&#39;}.get(who, &#39;&#39;) }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">choose</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="c"># Telegram</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">conditions</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ who == &#39;family_group&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">sequence</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_bot.send_message</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ title_ }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ message ~ (&#39;\n&#39; ~ link if link else &#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">inline_keyboard</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ [btns] if btns else [] }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="c"># Companion app (iOS and Android)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">conditions</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ mobile_target != &#39;&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">sequence</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ mobile_target }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ title_ }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ message }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">data</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">                    {% set d = {} %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                    {% if link %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                      {% set d = dict(d, url=link, clickAction=link,
+</span></span></span><span class="line"><span class="cl"><span class="sd">                           actions=[{&#39;action&#39;: &#39;URI&#39;, &#39;title&#39;: &#39;Open&#39;, &#39;uri&#39;: link}]) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                    {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                    {% if camera %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                      {% set d = dict(d, entity_id=camera,
+</span></span></span><span class="line"><span class="cl"><span class="sd">                           image=&#39;/api/camera_proxy/&#39; ~ camera) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                    {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                    {{ d }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">default</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">system_log.write</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l">warning</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;notification_engine: unknown recipient &#39;{{ who }}&#39;&#34;</span><span class="w">
+</span></span></span></code></pre></div></details>
+<h3 id="2-a-script-that-asks-and-returns-the-answer">2. A script that asks and returns the answer</h3>
+<p>Some automations need a decision: &quot;the garage has been open for 30 minutes, shall I close it?&quot;. For that I have a confirmation script that sends a Telegram message with Yes / No buttons, <strong>waits</strong> for the click, and <strong>returns</strong> the answer to the caller:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl">- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">script.telegram_confirm</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="l">Close the garage?</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">response_variable</span><span class="p">:</span><span class="w"> </span><span class="l">r</span><span class="w">
+</span></span></span><span class="line"><span class="cl">- <span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ r.answer == &#39;yes&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">then</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">cover.close_cover</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">target</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">cover.garage</span><span class="w">
+</span></span></span></code></pre></div><p>Two details matter. Each question carries a random tag in its button data, so an old message cannot answer a new question. And the automation must call the script directly, not through <code>script.turn_on</code>, or it will not wait for the answer.</p>
+<details>
+<summary>Show the full confirmation script</summary>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">script</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">telegram_confirm</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l">Telegram - ask for confirmation</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l">parallel</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">fields</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">title</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Title</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">text</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Message</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">text</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">timeout</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">How long to wait</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">default</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;00:05:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">selector</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">text</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">sequence</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="c"># Unique tag: a click on an old message cannot answer this question</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ range(100000, 999999) | random }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_bot.send_message</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ title | default(&#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ message }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">inline_keyboard</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span>- <span class="s2">&#34;✅ Yes:/yes_{{ tag }}, ❌ No:/no_{{ tag }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">wait_for_trigger</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">event</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">event_type</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_callback</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">event_data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">data</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;/yes_{{ tag }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;yes&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">event</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">event_type</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_callback</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">event_data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">data</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;/no_{{ tag }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;no&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ timeout }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">continue_on_timeout</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ wait.trigger is not none }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">then</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="c"># Stop the spinner on the button, then remove the buttons</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_bot.answer_callback_query</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">callback_query_id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ wait.trigger.event.data.id }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;Got it: {{ wait.trigger.id }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_bot.edit_replymarkup</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">chat_id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ wait.trigger.event.data.chat_id }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">message_id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ wait.trigger.event.data.message.message_id }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">inline_keyboard</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">result</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">answer</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ wait.trigger.id if wait.trigger is not none else &#39;timeout&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">by</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ wait.trigger.event.data.from_first if wait.trigger is not none else &#39;&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">stop</span><span class="p">:</span><span class="w"> </span><span class="l">Done</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">response_variable</span><span class="p">:</span><span class="w"> </span><span class="l">result</span><span class="w">
+</span></span></span></code></pre></div></details>
+<h3 id="3-one-router-for-all-buttons">3. One router for all buttons</h3>
+<p>The confirmation script is for questions that need an answer <em>now</em>. For simple action buttons (&quot;close the shutters&quot;, &quot;ignore&quot;), I did not want one automation per button. A single <strong>router</strong> automation listens to every Telegram button press, reads a command like <code>/run close_shutters</code>, and runs that script <strong>if it is on an allow-list</strong>.</p>
+<p>That allow-list is not optional. Without it, anybody in the chat, or anybody able to forge a callback, could run any script in the house.</p>
+<p>Adding a new button is now: write the script, add its name to the allow-list, use <code>&quot;Label:/run script_name&quot;</code> in a notification. No new automation.</p>
+<details>
+<summary>Show the full router</summary>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">automation</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_button_router</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l">Telegram - button router</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l">queued</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">triggers</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">event</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">event_type</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_callback</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">conditions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="c"># Only our commands: /yes_ and /no_ are handled by the confirmation script</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="s2">&#34;{{ trigger.event.data.data.startswith(&#39;/run &#39;) or trigger.event.data.data == &#39;/ignore&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">actions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">cmd</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ trigger.event.data.data }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ cmd.split(&#39; &#39;)[1] if cmd.startswith(&#39;/run &#39;) else &#39;&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="c"># Allow-list: only these scripts can be started from Telegram</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">allowed</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span>- <span class="l">close_shutters</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">choose</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">conditions</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ target in allowed }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">sequence</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;script.{{ target }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">reply</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;✅ {{ target }} started&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">conditions</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ cmd == &#39;/ignore&#39; }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">sequence</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">reply</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;👍 Ignored&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">default</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">reply</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;⛔ Command not allowed&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_bot.answer_callback_query</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">callback_query_id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ trigger.event.data.id }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ reply }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">telegram_bot.edit_replymarkup</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">chat_id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ trigger.event.data.chat_id }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">message_id</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ trigger.event.data.message.message_id }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">inline_keyboard</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="w">
+</span></span></span></code></pre></div></details>
+<h2 id="where-i-am-today">Where I am today</h2>
+<p>Being honest about the state of things: the engine, the confirmation script and the router are in place and tested. Only two alerts actually send Telegram messages today (a suspected water leak and an abnormal power draw at night); everything else shows on the dashboard. A morning summary and a &quot;house is empty&quot; check are designed but not switched on yet. The building blocks exist, so adding them is now a matter of writing the message, not plumbing.</p>
+<p>Next week: turning all this into a dashboard that feels like an app on a phone.</p>]]></content:encoded></item><item><title>Azure Pipelines to publish Hugo blog on Github Pages</title><link>https://www.fabmoll.be/posts/AzurePipelinesToPublishHugoBlogOnGitHubPages.html</link><pubDate>Mon, 23 Nov 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/AzurePipelinesToPublishHugoBlogOnGitHubPages.html</guid><description>Keep the sources private in Azure Repos, host the site for free on GitHub Pages, and let a daily build publish scheduled posts on their day.</description><content:encoded><![CDATA[<p>Most tutorials about Hugo and GitHub Pages assume everything lives on GitHub and use GitHub Actions. My setup is a bit different:</p>
 <ul>
 <li>the <strong>sources</strong> of the blog (Markdown, theme, config) live in a <strong>private Azure Repos</strong> repository;</li>
 <li>the <strong>generated site</strong> is served by <strong>GitHub Pages</strong>, for free;</li>
