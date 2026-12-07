@@ -1,4 +1,97 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Mon, 30 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A home that speaks only when it matters (1/6): tidying up with packages</title><link>https://www.fabmoll.be/posts/TidyUpHomeAssistantWithPackages.html</link><pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/TidyUpHomeAssistantWithPackages.html</guid><description>First part of a series about rebuilding my Home Assistant setup: grouping the configuration by feature with packages, and centralising notifications in one engine, one confirmation script and one router for Telegram buttons.</description><content:encoded><![CDATA[<p>My Home Assistant had grown the way most installations grow: one automation at a time, one helper at a time, each in whatever file the UI or a tutorial put it in. It worked, but nobody, me included, could tell where a feature started and where it ended.</p>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Mon, 07 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A home that speaks only when it matters (2/6): an app-like dashboard</title><link>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</link><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</guid><description>Second part of the series: how I designed a mobile-first Home Assistant dashboard with Bubble Card, Mushroom and card-mod, by iterating on mockups before writing YAML, with rooms in pop-ups and a consistent colour language.</description><content:encoded><![CDATA[<p>Part 1 of this series was about <a href="/posts/TidyUpHomeAssistantWithPackages">tidying up the configuration</a>. This week: the dashboard, the part the whole family actually sees.</p>
+<p>My goal was a dashboard for the <strong>phone first</strong>, that feels like an app rather than a control panel, and that shows <strong>what needs attention</strong> instead of listing every entity in the house.</p>
+<h2 id="four-versions-to-get-there">Four versions to get there</h2>
+<p>I did not get it right the first time, and I think the iterations are the interesting part.</p>
+<ol>
+<li><strong>Native cards, sections view.</strong> Tiles with built-in controls, headings, badges. Clean and solid, but it still looked like Home Assistant: a long list of things.</li>
+<li><strong>Bubble Card and Mushroom.</strong> One home screen, rooms opening as <strong>pop-ups</strong> that slide up and close with a swipe, and a bottom navigation bar. Better, but still very close to the default look: dark grey everywhere.</li>
+<li><strong>A real visual direction.</strong> A dark gradient background, translucent &quot;frosted glass&quot; cards, big typography, one colour per room, a floating navigation pill. This is the one that stuck.</li>
+</ol>
+<figure style="text-align:center;margin:1.5rem 0">
+  <img src="/images/HaDashboard-FirstGlassVersion.png" alt="Phone screenshot of the dashboard home screen: greeting, two pink alerts for open windows, power and shutter figures, and coloured room tiles in two columns" width="340" loading="lazy">
+  <figcaption>Version 3: the visual direction is there, but the greeting is small and the key figures are hard to read. (The interface is in French; names are blurred.)</figcaption>
+</figure>
+<ol start="4">
+<li><strong>Polishing on a real phone.</strong> Labels that wrapped and squeezed the numbers, a navigation bar hidden behind Android's system buttons, a card too short for its two lines of text. None of that shows on a desktop browser.</li>
+</ol>
+<figure style="text-align:center;margin:1.5rem 0">
+  <img src="/images/HaDashboard-Home.png" alt="Phone screenshot of the final home screen: large greeting, one pink alert, big power and shutter figures, and room tiles with a colour per room" width="340" loading="lazy">
+  <figcaption>Version 4, after polishing on the phone: big greeting, readable key figures, one colour per room.</figcaption>
+</figure>
+<h2 id="mockups-before-yaml">Mockups before YAML</h2>
+<p>The biggest change in my way of working: <strong>I stopped writing YAML first</strong>. For every screen, I first looked at a quick visual mockup with my real values (temperatures, power draw, the door that was open at that moment) and only then wrote the configuration.</p>
+<p>It sounds slow, but it is the opposite. Comparing three layouts side by side (&quot;room tabs&quot;, &quot;large room cards&quot;, &quot;summary tiles&quot;) takes a minute. Rewriting 600 lines of YAML because the layout does not feel right takes an evening.</p>
+<h2 id="the-structure-that-works-on-a-phone">The structure that works on a phone</h2>
+<pre tabindex="0"><code>Home (the screen you open 90% of the time)
+├─ Greeting, outside temperature, family
+├─ Alerts: only when something needs attention
+├─ Two key figures: power now, shutters closed
+├─ One tile per room → opens a pop-up
+└─ Bottom bar → shutters, heating, energy, cameras, batteries, weather
+</code></pre><p>A few principles behind it:</p>
+<ul>
+<li><strong>Rooms are pop-ups, not pages.</strong> You never leave the home screen. A tap opens the living room on top, a swipe closes it.</li>
+<li><strong>Global topics get their own pop-up.</strong> Shutters, heating or energy have settings and graphs that do not belong to one room.</li>
+<li><strong>No more than a handful of buttons in the bottom bar.</strong> Beyond five or six, the thumb starts to miss.</li>
+<li><strong>Every room pop-up follows the same order</strong>: ambience (temperature, humidity), heating, shutter, openings, presence, camera. Once you know one room, you know them all.</li>
+</ul>
+<h2 id="a-colour-code-that-means-something">A colour code that means something</h2>
+<p>Colour is the first thing the eye reads, so it has to carry meaning.</p>
+<figure style="text-align:center;margin:1.5rem 0">
+  <img src="/images/HaDashboard-Shutters.png" alt="Screenshot of the shutters pop-up: three shutters in yellow tiles marked open and one in a blue tile marked closed, each with up, stop and down buttons" width="300" loading="lazy">
+  <figcaption>Shutters: yellow when open, blue when closed. The arrow matching the current state is greyed out.</figcaption>
+</figure>
+ I ended up with a small vocabulary used everywhere:
+<table>
+	<thead>
+			<tr>
+					<th>Colour</th>
+					<th>Meaning</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Pink</td>
+					<td>urgent: a door open, a leak, a valve in error</td>
+			</tr>
+			<tr>
+					<td>Orange</td>
+					<td>maintenance: a battery to replace, salt to add, high pollen</td>
+			</tr>
+			<tr>
+					<td>Yellow / blue</td>
+					<td>open / closed, for shutters</td>
+			</tr>
+			<tr>
+					<td>Orange glow</td>
+					<td>a radiator currently heating</td>
+			</tr>
+			<tr>
+					<td>Neutral glass</td>
+					<td>everything is fine</td>
+			</tr>
+	</tbody>
+</table>
+<p>The same colour means the same thing on the home screen, in a room and in a summary pop-up. A pink tile always deserves a look; a neutral one never does.</p>
+<h2 id="practical-lessons">Practical lessons</h2>
+<ul>
+<li>
+<p><strong>Bubble Card changes fast.</strong> Version 3.2 introduced a new pop-up format, and my first attempt used the old one. Read the release notes before copying examples from forums.</p>
+</li>
+<li>
+<p><strong>Style through the card's own variables</strong> (<code>--bubble-main-background-color</code>, <code>--bubble-border-radius</code>...) rather than guessing CSS class names. They survive updates better.</p>
+</li>
+<li>
+<p><strong>card-mod for native cards, Bubble's <code>styles</code> for Bubble cards.</strong> And when a card refuses to be styled (my Mushroom version ignored the font size variables), switch to a card you can control rather than fighting it.</p>
+</li>
+<li>
+<p><strong>Small JavaScript templates</strong> inside Bubble Card styles are powerful: I use them to show &quot;3 / 4 shutters closed&quot; without creating an extra sensor. Keep them small, though: a stray line break in one of them broke the whole dashboard once.</p>
+</li>
+<li>
+<p><strong>Test on the actual phones of the house.</strong> iPhone and Android do not agree on safe areas, fonts or language settings (&quot;Closed&quot; on one, &quot;Fermé&quot; on the other, depending on the user profile language).</p>
+</li>
+</ul>
+<p>Next week: the alerts themselves, and how to make sure each one deserves to exist.</p>]]></content:encoded></item><item><title>A home that speaks only when it matters (1/6): tidying up with packages</title><link>https://www.fabmoll.be/posts/TidyUpHomeAssistantWithPackages.html</link><pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/TidyUpHomeAssistantWithPackages.html</guid><description>First part of a series about rebuilding my Home Assistant setup: grouping the configuration by feature with packages, and centralising notifications in one engine, one confirmation script and one router for Telegram buttons.</description><content:encoded><![CDATA[<p>My Home Assistant had grown the way most installations grow: one automation at a time, one helper at a time, each in whatever file the UI or a tutorial put it in. It worked, but nobody, me included, could tell where a feature started and where it ended.</p>
 <p>Over the last weeks I rebuilt a big part of it, with one idea in mind: <strong>a home that only speaks when it matters</strong>. The dashboard and the notifications should show what needs an action, and keep everything else available but out of the way.</p>
 <p>This series tells how I did it, one step per week. It is more about the approach than about copying YAML:</p>
 <ol>
