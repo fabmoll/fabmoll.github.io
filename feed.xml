@@ -1,4 +1,286 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Mon, 07 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A home that speaks only when it matters (2/6): an app-like dashboard</title><link>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</link><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</guid><description>Second part of the series: how I designed a mobile-first Home Assistant dashboard with Bubble Card, Mushroom and card-mod, by iterating on mockups before writing YAML, with rooms in pop-ups and a consistent colour language.</description><content:encoded><![CDATA[<p>Part 1 of this series was about <a href="/posts/TidyUpHomeAssistantWithPackages">tidying up the configuration</a>. This week: the dashboard, the part the whole family actually sees.</p>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Mon, 14 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A home that speaks only when it matters (3/6): alerts worth having</title><link>https://www.fabmoll.be/posts/HomeAssistantAlertsWorthHaving.html</link><pubDate>Mon, 14 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/HomeAssistantAlertsWorthHaving.html</guid><description>Third part of the series: designing Home Assistant alerts that only appear when an action is needed, from open doors to dead batteries and water leaks, and the rules that keep them from turning into notification fatigue.</description><content:encoded><![CDATA[<p>After <a href="/posts/AnAppLikeHomeAssistantDashboard">the dashboard</a>, this week is about the alerts it shows. They are the heart of &quot;a home that speaks only when it matters&quot;: an alert that cries wolf gets ignored, and then the one that counts gets ignored too.</p>
+<h2 id="the-test-every-alert-must-pass">The test every alert must pass</h2>
+<p>Before adding an alert, I ask one question: <strong>can someone do something about it right now?</strong></p>
+<ul>
+<li>A door left open: yes, close it.</li>
+<li>A battery at 15 %: yes, replace it this week.</li>
+<li>The outside temperature: no. That is information, not an alert. It belongs in the greeting, not in a red banner.</li>
+</ul>
+<p>If the answer is no, it goes on a screen you open on purpose, not on the home screen.</p>
+<figure style="text-align:center;margin:1.5rem 0">
+  <img src="/images/HaAlerts-HomeAlerts.png" alt="Screenshot of two pink alert banners on the home screen: a kitchen window open and a radiator valve in error" width="380" loading="lazy">
+  <figcaption>Two pink alerts on the home screen. When everything is fine, this area is simply empty.</figcaption>
+</figure>
+<h2 id="what-i-watch-today">What I watch today</h2>
+<table>
+	<thead>
+			<tr>
+					<th>Alert</th>
+					<th>Colour</th>
+					<th>Why it exists</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Door or window open</td>
+					<td>pink</td>
+					<td>security, heating</td>
+			</tr>
+			<tr>
+					<td>Thermostatic valve in error</td>
+					<td>pink</td>
+					<td>a room that will not heat</td>
+			</tr>
+			<tr>
+					<td>Fridge door open</td>
+					<td>pink</td>
+					<td>food</td>
+			</tr>
+			<tr>
+					<td>Suspected water leak</td>
+					<td>pink</td>
+					<td>damage, the bill</td>
+			</tr>
+			<tr>
+					<td>Battery under 20 %</td>
+					<td>orange</td>
+					<td>a sensor about to go blind</td>
+			</tr>
+			<tr>
+					<td>Battery device silent for 24 h</td>
+					<td>orange</td>
+					<td>dead battery, out of range, lost pairing</td>
+			</tr>
+			<tr>
+					<td>Softener salt block to replace</td>
+					<td>orange</td>
+					<td>the softener stops working</td>
+			</tr>
+			<tr>
+					<td>Abnormal power draw at night</td>
+					<td>orange</td>
+					<td>an appliance left on</td>
+			</tr>
+			<tr>
+					<td>Robot vacuum bin full</td>
+					<td>orange</td>
+					<td>it will not clean</td>
+			</tr>
+	</tbody>
+</table>
+<p>Pink means &quot;now&quot;, orange means &quot;soon&quot;. Every banner is tappable and opens the room or the topic it is about.</p>
+<h2 id="three-alerts-that-taught-me-something">Three alerts that taught me something</h2>
+<p><strong>The silent device.</strong> A low battery is easy: the sensor reports its level. A sensor that stopped talking is harder, because it reports nothing at all. My first idea was Home Assistant's <code>last_reported</code> on the battery entity, which is supposed to change every time a value is reported, even an unchanged one. It does not work for my Zigbee devices: Home Assistant does not store a battery level that stays at 100 %. Exactly 24 hours after a restart, every device with a healthy battery looked silent, and the alert listed 24 of them at once. The fix is to look at the <strong>whole device</strong>: a device is silent only when none of its entities (battery, temperature, &quot;last seen&quot;…) has reported anything for 24 hours. The same trap came back when I added new window sensors: a freshly paired device shows its battery as &quot;unknown&quot; until the first battery report, and my alert treated &quot;unknown&quot; as &quot;dead&quot;. Three windows that were reporting open and closed just fine showed up as silent. Only &quot;unavailable&quot; now raises the alert at once; an &quot;unknown&quot; battery goes through the same 24-hour rule as everything else. Twenty-four hours of real silence almost always means a dead battery or a lost connection. Phones are excluded on purpose: a tablet can sleep for a day without being broken.</p>
+<details>
+<summary>Show the battery package (low batteries and silent devices)</summary>
+<p>Two template sensors that scan <strong>every</strong> battery entity. The state is the count, the <code>list</code> attribute holds the names for the alert text. A device counts as silent only when none of its entities has reported for 24 hours. Mobile app batteries (<code>*_battery_level</code>) are skipped; add old devices to <code>excluded</code>.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="c"># packages/batteries.yaml</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">template</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">sensor</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Low batteries</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unique_id</span><span class="p">:</span><span class="w"> </span><span class="l">low_batteries</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">icon</span><span class="p">:</span><span class="w"> </span><span class="l">mdi:battery-alert-variant-outline</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set threshold = 20 %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set excluded = [&#39;sensor.old_device_battery&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set ns = namespace(n=0) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% for s in states.sensor
+</span></span></span><span class="line"><span class="cl"><span class="sd">               if s.attributes.device_class is defined and s.attributes.device_class == &#39;battery&#39;
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and s.entity_id not in excluded and not s.entity_id.endswith(&#39;_battery_level&#39;)
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and is_number(s.state) and s.state | float &lt; threshold %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set ns.n = ns.n + 1 %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {{ ns.n }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">attributes</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">list</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set threshold = 20 %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set excluded = [&#39;sensor.old_device_battery&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set ns = namespace(l=[]) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% for s in states.sensor
+</span></span></span><span class="line"><span class="cl"><span class="sd">                 if s.attributes.device_class is defined and s.attributes.device_class == &#39;battery&#39;
+</span></span></span><span class="line"><span class="cl"><span class="sd">                 and s.entity_id not in excluded and not s.entity_id.endswith(&#39;_battery_level&#39;)
+</span></span></span><span class="line"><span class="cl"><span class="sd">                 and is_number(s.state) and s.state | float &lt; threshold %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% set ns.l = ns.l + [s.name | replace(&#39; Battery&#39;, &#39;&#39;) ~ &#39; &#39; ~ (s.state | int) ~ &#39; %&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ ns.l | join(&#39; · &#39;) }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Silent battery devices</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unique_id</span><span class="p">:</span><span class="w"> </span><span class="l">silent_battery_devices</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">icon</span><span class="p">:</span><span class="w"> </span><span class="l">mdi:access-point-network-off</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set delay = 24 * 3600 %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set excluded = [&#39;sensor.old_device_battery&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set ns = namespace(l=[]) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% for s in states.sensor
+</span></span></span><span class="line"><span class="cl"><span class="sd">               if s.attributes.device_class is defined and s.attributes.device_class == &#39;battery&#39;
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and s.entity_id not in excluded and not s.entity_id.endswith(&#39;_battery_level&#39;) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {# most recent report from ANY entity of the device, not only the battery #}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set dev = device_id(s.entity_id) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set d = namespace(seen=s.last_reported | default(s.last_updated)) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% for x in expand(device_entities(dev) if dev else [s.entity_id])
+</span></span></span><span class="line"><span class="cl"><span class="sd">                 if x.state not in [&#39;unavailable&#39;, &#39;unknown&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% set t = x.last_reported | default(x.last_updated) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% if t &gt; d.seen %}{% set d.seen = t %}{% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% if s.state == &#39;unavailable&#39; or (now() - d.seen).total_seconds() &gt; delay %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% set ns.l = ns.l + [s.name | replace(&#39; Battery&#39;, &#39;&#39;)] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {{ ns.l | count }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">attributes</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">list</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set delay = 24 * 3600 %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set excluded = [&#39;sensor.old_device_battery&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set ns = namespace(l=[]) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% for s in states.sensor
+</span></span></span><span class="line"><span class="cl"><span class="sd">                 if s.attributes.device_class is defined and s.attributes.device_class == &#39;battery&#39;
+</span></span></span><span class="line"><span class="cl"><span class="sd">                 and s.entity_id not in excluded and not s.entity_id.endswith(&#39;_battery_level&#39;) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {# most recent report from ANY entity of the device, not only the battery #}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% set dev = device_id(s.entity_id) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% set d = namespace(seen=s.last_reported | default(s.last_updated)) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% for x in expand(device_entities(dev) if dev else [s.entity_id])
+</span></span></span><span class="line"><span class="cl"><span class="sd">                   if x.state not in [&#39;unavailable&#39;, &#39;unknown&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% set t = x.last_reported | default(x.last_updated) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% if t &gt; d.seen %}{% set d.seen = t %}{% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% if s.state == &#39;unavailable&#39; or (now() - d.seen).total_seconds() &gt; delay %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% set ns.l = ns.l + [s.name | replace(&#39; Battery&#39;, &#39;&#39;)] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ ns.l | join(&#39; · &#39;) }}</span><span class="w">
+</span></span></span></code></pre></div></details>
+<p><strong>The salt.</strong> The softener has two contact sensors. The first version showed them as &quot;Open&quot; and &quot;Closed&quot;, which meant nothing to anyone. The sensor is closed when the block is used up, so the tile now simply says <strong>OK</strong> or <strong>To replace</strong>, and the home screen shows an alert only in the second case. Translating a technical state into the question you actually ask (&quot;do I need to buy salt?&quot;) made all the difference.</p>
+<p><strong>The water leak.</strong> Two signals: more than 10 litres flowing between 1 and 5 a.m., or water flowing without a break for two hours at any time. Ten days of history showed my nights at zero, with one or two litres for a flush now and then, so ten litres leaves room without missing a real leak. The first version still sent a false alarm at exactly 1 a.m.: at that second, the leak sensor was evaluated just before the 1 a.m. reading was stored, and compared against the previous day's reading. The whole day's water counted as &quot;night-time&quot; litres. The night window now only opens once today's reading exists. It is one of the two alerts that also sends a Telegram message, because a leak at 3 a.m. cannot wait for someone to open the dashboard.</p>
+<details>
+<summary>Show the water leak detection</summary>
+<p><code>sensor.water_meter</code> is a cumulative water meter in litres. A trigger-based sensor stores its value at 1 a.m.; the leak sensor compares against it during the night, and also catches water flowing without a break for two hours. <code>delay_off</code> keeps the alert visible for 8 hours.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="c"># packages/monitoring.yaml</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">template</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">time</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;01:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">sensor</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Water meter at 1 am</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unique_id</span><span class="p">:</span><span class="w"> </span><span class="l">water_meter_1am</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unit_of_measurement</span><span class="p">:</span><span class="w"> </span><span class="l">L</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ states(&#39;sensor.water_meter&#39;) | float(0) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">binary_sensor</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="c"># The meter moved during the last 10 minutes</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Water flowing</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unique_id</span><span class="p">:</span><span class="w"> </span><span class="l">water_flowing</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {{ (now() - states.sensor.water_meter.last_changed).total_seconds() &lt; 600 }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Suspected water leak</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unique_id</span><span class="p">:</span><span class="w"> </span><span class="l">suspected_water_leak</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">device_class</span><span class="p">:</span><span class="w"> </span><span class="l">moisture</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">delay_off</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;08:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {# Night only once today&#39;s 1 am reading is taken: at 01:00:00 sharp this sensor
+</span></span></span><span class="line"><span class="cl"><span class="sd">             can be evaluated before the reading updates, and yesterday&#39;s value would turn
+</span></span></span><span class="line"><span class="cl"><span class="sd">             the whole day into &#34;night-time&#34; litres #}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set night = 1 &lt;= now().hour &lt; 5
+</span></span></span><span class="line"><span class="cl"><span class="sd">             and (states.sensor.water_meter_at_1_am.last_reported
+</span></span></span><span class="line"><span class="cl"><span class="sd">                  | default(states.sensor.water_meter_at_1_am.last_updated)) &gt;= today_at(&#39;01:00&#39;) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set night_litres = states(&#39;sensor.water_meter&#39;) | float(0)
+</span></span></span><span class="line"><span class="cl"><span class="sd">                                - states(&#39;sensor.water_meter_at_1_am&#39;) | float(0) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set nonstop = is_state(&#39;binary_sensor.water_flowing&#39;, &#39;on&#39;)
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and (now() - states.binary_sensor.water_flowing.last_changed).total_seconds() &gt; 7200 %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {{ (night and states(&#39;sensor.water_meter_at_1_am&#39;) | float(0) &gt; 0 and night_litres &gt; 10)
+</span></span></span><span class="line"><span class="cl"><span class="sd">             or nonstop }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">automation</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="c"># One Telegram message when the alert turns on (the 8-hour hold prevents repeats)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">suspected_water_leak_alert</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l">Suspected water leak</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l">single</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">triggers</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">state</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">binary_sensor.suspected_water_leak</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;on&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">actions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">script.notification_engine</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">data</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">who</span><span class="p">:</span><span class="w"> </span><span class="l">family_group</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;💧 Suspected water leak&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">            The water meter shows {{ states(&#39;sensor.water_meter&#39;) | int(0) }} L.
+</span></span></span><span class="line"><span class="cl"><span class="sd">            Check taps, toilets and the softener.</span><span class="w">
+</span></span></span></code></pre></div></details>
+<h2 id="rules-against-notification-fatigue">Rules against notification fatigue</h2>
+<ul>
+<li><strong>Show nothing when everything is fine.</strong> No green &quot;all OK&quot; banner. An empty alert area <em>is</em> the good news.</li>
+<li><strong>Keep an alert visible after the problem is gone.</strong> The night alerts stay on for 8 hours, so a leak at 3 a.m. is still visible at breakfast.</li>
+<li><strong>Send each push notification once.</strong> Thanks to that 8-hour hold, a problem that flickers on and off does not send a message every five minutes.</li>
+<li><strong>Prefer the dashboard to the phone.</strong> Only the two alerts that cannot wait push a message. Everything else waits until someone looks.</li>
+<li><strong>One count, not one banner per item.</strong> &quot;2 low batteries: kitchen door 12 %, living room motion 18 %&quot; is one line, not two.</li>
+</ul>
+<details>
+<summary>Show a home screen alert card</summary>
+<p>Each banner is a conditional card: it only exists while its condition is true. This one uses Bubble Card; any card works.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl">- <span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">conditional</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">conditions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">numeric_state</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">entity</span><span class="p">:</span><span class="w"> </span><span class="l">sensor.low_batteries</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">above</span><span class="p">:</span><span class="w"> </span><span class="m">0</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">card</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">custom:bubble-card</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">card_type</span><span class="p">:</span><span class="w"> </span><span class="l">button</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">button_type</span><span class="p">:</span><span class="w"> </span><span class="l">state</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">entity</span><span class="p">:</span><span class="w"> </span><span class="l">sensor.low_batteries</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Low battery</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">icon</span><span class="p">:</span><span class="w"> </span><span class="l">mdi:battery-alert-variant-outline</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">show_state</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">button_action</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">tap_action</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">navigate</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">navigation_path</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;#batteries&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">styles</span><span class="p">:</span><span class="w"> </span><span class="p">|</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">      ha-card {
+</span></span></span><span class="line"><span class="cl"><span class="sd">        --bubble-main-background-color: rgba(250,179,135,0.16) !important;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        --bubble-border: 1px solid rgba(250,179,135,0.35) !important;
+</span></span></span><span class="line"><span class="cl"><span class="sd">      }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      ${(() =&gt; {
+</span></span></span><span class="line"><span class="cl"><span class="sd">        const s = hass.states[&#39;sensor.low_batteries&#39;];
+</span></span></span><span class="line"><span class="cl"><span class="sd">        const el = card.querySelector(&#39;.bubble-name&#39;);
+</span></span></span><span class="line"><span class="cl"><span class="sd">        if (el) el.innerText = &#39;Low battery: &#39; + (s?.attributes?.list || &#39;&#39;);
+</span></span></span><span class="line"><span class="cl"><span class="sd">        return &#39;&#39;;
+</span></span></span><span class="line"><span class="cl"><span class="sd">      })()}</span><span class="w">
+</span></span></span></code></pre></div></details>
+<h2 id="automatic-is-better-than-a-list">Automatic is better than a list</h2>
+<p>The battery alerts look at <strong>every</strong> battery entity in the house instead of a list I maintain. A sensor added next month will be covered without touching anything. Where I could not do that (room pop-ups have their own layout), I accept the manual work, but anything that is a <em>rule</em> (&quot;all batteries&quot;, &quot;all valves&quot;) should not depend on me remembering to update a list.</p>
+<h2 id="a-battery-story">A battery story</h2>
+<p>One last small feature I like: Home Assistant does not know when you change batteries, it only sees the level jump up. A template sensor now watches for a jump of 30 points or more and records the device and the date. Six months from now, &quot;when did I last change that one?&quot; will have an answer.</p>
+<details>
+<summary>Show the battery change tracker</summary>
+<p>A trigger-based template sensor listens to every state change and keeps a <code>history</code> attribute (device → date). Trigger-based sensors restore their state and attributes after a restart.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">template</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">event</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">event_type</span><span class="p">:</span><span class="w"> </span><span class="l">state_changed</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">template</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">value_template</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set n = trigger.event.data.new_state %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set o = trigger.event.data.old_state %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {{ n is not none and o is not none
+</span></span></span><span class="line"><span class="cl"><span class="sd">             and n.attributes.device_class is defined and n.attributes.device_class == &#39;battery&#39;
+</span></span></span><span class="line"><span class="cl"><span class="sd">             and not n.entity_id.endswith(&#39;_battery_level&#39;)
+</span></span></span><span class="line"><span class="cl"><span class="sd">             and is_number(n.state) and is_number(o.state)
+</span></span></span><span class="line"><span class="cl"><span class="sd">             and (n.state | float - o.state | float) &gt;= 30 }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">sensor</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Battery changes</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unique_id</span><span class="p">:</span><span class="w"> </span><span class="l">battery_changes</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">icon</span><span class="p">:</span><span class="w"> </span><span class="l">mdi:battery-sync-outline</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ trigger.event.data.new_state.name | replace(&#39; Battery&#39;, &#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">attributes</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">history</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set name = trigger.event.data.new_state.name | replace(&#39; Battery&#39;, &#39;&#39;) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set before = this.attributes.history | default({}) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ dict((before.items() | list) + [(name, now().isoformat())]) }}</span><span class="w">
+</span></span></span></code></pre></div></details>
+<p>Next week: weather, pollen, and a surprising number about the humidity in the bedrooms.</p>]]></content:encoded></item><item><title>A home that speaks only when it matters (2/6): an app-like dashboard</title><link>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</link><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</guid><description>Second part of the series: how I designed a mobile-first Home Assistant dashboard with Bubble Card, Mushroom and card-mod, by iterating on mockups before writing YAML, with rooms in pop-ups and a consistent colour language.</description><content:encoded><![CDATA[<p>Part 1 of this series was about <a href="/posts/TidyUpHomeAssistantWithPackages">tidying up the configuration</a>. This week: the dashboard, the part the whole family actually sees.</p>
 <p>My goal was a dashboard for the <strong>phone first</strong>, that feels like an app rather than a control panel, and that shows <strong>what needs attention</strong> instead of listing every entity in the house.</p>
 <h2 id="four-versions-to-get-there">Four versions to get there</h2>
 <p>I did not get it right the first time, and I think the iterations are the interesting part.</p>
