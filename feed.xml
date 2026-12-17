@@ -1,4 +1,201 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Mon, 14 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A home that speaks only when it matters (3/6): alerts worth having</title><link>https://www.fabmoll.be/posts/HomeAssistantAlertsWorthHaving.html</link><pubDate>Mon, 14 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/HomeAssistantAlertsWorthHaving.html</guid><description>Third part of the series: designing Home Assistant alerts that only appear when an action is needed, from open doors to dead batteries and water leaks, and the rules that keep them from turning into notification fatigue.</description><content:encoded><![CDATA[<p>After <a href="/posts/AnAppLikeHomeAssistantDashboard">the dashboard</a>, this week is about the alerts it shows. They are the heart of &quot;a home that speaks only when it matters&quot;: an alert that cries wolf gets ignored, and then the one that counts gets ignored too.</p>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A festive dashboard: a Christmas countdown, a sleigh and snow in Home Assistant</title><link>https://www.fabmoll.be/posts/ChristmasOnTheHomeAssistantDashboard.html</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/ChristmasOnTheHomeAssistantDashboard.html</guid><description>How I added a Christmas countdown with an advent bar, a sleigh animation on Christmas Eve and falling snow on Christmas Day to my Home Assistant dashboard, using one markdown card, Jinja templates and card-mod, plus the pitfalls met on real phones.</description><content:encoded><![CDATA[<p>My dashboard follows one rule: <a href="/posts/AnAppLikeHomeAssistantDashboard">it only speaks when it matters</a>. In December, I bent that rule a little. For the family, Christmas matters.</p>
+<p>So the greeting at the top of the home screen now counts the days, a sleigh crosses the screen on Christmas Eve, and it snows on Christmas Day. Everything turns itself on and off: nothing to enable on December 1st, nothing to remove on December 26th.</p>
+<h2 id="what-it-looks-like">What it looks like</h2>
+<p>Everything happens in the greeting card:</p>
+<table>
+	<thead>
+			<tr>
+					<th>When</th>
+					<th>Greeting</th>
+					<th>Under the greeting</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>December 1 to 23</td>
+					<td>as usual</td>
+					<td>🎄 <strong>Only 8 days</strong> until Christmas, and an advent bar of 24 segments: past days in green, today in gold</td>
+			</tr>
+			<tr>
+					<td>December 24, before 8 pm</td>
+					<td>as usual</td>
+					<td>🎄 <strong>It's tonight!</strong> Santa comes after 8 pm</td>
+			</tr>
+			<tr>
+					<td>December 24, from 8 pm</td>
+					<td>as usual</td>
+					<td>🎅 <strong>Santa is on his way</strong>, bedtime, kids! And a sleigh crosses the screen.</td>
+			</tr>
+			<tr>
+					<td>December 25</td>
+					<td><strong>Merry Christmas</strong></td>
+					<td>🎁 <strong>He came!</strong> The presents are waiting. And it snows on the whole screen.</td>
+			</tr>
+			<tr>
+					<td>From December 26</td>
+					<td>as usual</td>
+					<td>nothing</td>
+			</tr>
+	</tbody>
+</table>
+<p>No helper entity, no automation: the date is read directly in the templates with <code>now()</code>.</p>
+<figure style="text-align:center;margin:1.5rem 0">
+  <img src="/images/ChristmasDashboard-Countdown.png" alt="Phone-sized view of the dashboard home screen on December 17: the greeting, then a green box reading 'Only 8 days until Christmas' above an advent bar of 24 segments, 16 green, one gold and 7 grey, and room tiles below" width="340" loading="lazy">
+  <figcaption>December 17: the countdown and its advent bar. (Illustration rebuilt from the card's CSS, in English and with a made-up name; my real dashboard is in French.)</figcaption>
+</figure>
+<h2 id="the-building-blocks">The building blocks</h2>
+<p>The greeting is a plain <code>markdown</code> card. Two things do all the work:</p>
+<ul>
+<li><strong>Jinja templates in the card's content</strong> decide the text. A markdown card re-renders its templates by itself, and <code>now()</code> makes it refresh every minute.</li>
+<li><strong><a href="https://github.com/thomasloven/lovelace-card-mod">card-mod</a></strong> styles the card. Its styles accept Jinja templates too, which is how the animations only exist on the right days.</li>
+</ul>
+<p>The countdown line is written as a markdown <strong>quote</strong> (<code>&gt; …</code>). Quotes are rare in a dashboard, so card-mod can target <code>blockquote</code> and turn it into a coloured box without touching anything else in the card.</p>
+<h2 id="the-countdown-and-its-advent-bar">The countdown and its advent bar</h2>
+<p>The advent bar is not an image: it is 24 times the character <code>▰</code>, in three colours. HTML <code>&lt;font color&gt;</code> tags are allowed in Home Assistant's markdown card, which makes it the simplest way to colour part of a line.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-jinja" data-lang="jinja"><span class="line"><span class="cl"><span class="cp">{%</span> <span class="k">set</span> <span class="nv">m</span><span class="o">,</span> <span class="nv">d</span><span class="o">,</span> <span class="nv">hh</span> <span class="o">=</span> <span class="nv">now</span><span class="o">()</span><span class="nv">.month</span><span class="o">,</span> <span class="nv">now</span><span class="o">()</span><span class="nv">.day</span><span class="o">,</span> <span class="nv">now</span><span class="o">()</span><span class="nv">.hour</span> -<span class="cp">%}</span><span class="x">
+</span></span></span><span class="line"><span class="cl"><span class="cp">{%</span>- <span class="k">if</span> <span class="nv">m</span> <span class="o">==</span> <span class="m">12</span> <span class="k">and</span> <span class="nv">d</span> <span class="o">&lt;=</span> <span class="m">23</span> -<span class="cp">%}</span><span class="x">
+</span></span></span><span class="line"><span class="cl"><span class="x">&gt; 🎄 **Only </span><span class="cp">{{</span> <span class="m">25</span> <span class="o">-</span> <span class="nv">d</span> <span class="cp">}}</span><span class="x"> days** until Christmas&lt;br&gt;&lt;font color=&#34;#a6e3a1&#34;&gt;</span><span class="cp">{{</span> <span class="s1">&#39;▰&#39;</span> <span class="o">*</span> <span class="o">(</span><span class="nv">d</span> <span class="o">-</span> <span class="m">1</span><span class="o">)</span> <span class="cp">}}</span><span class="x">&lt;/font&gt;&lt;font color=&#34;#f9e2af&#34;&gt;▰&lt;/font&gt;&lt;font color=&#34;#6c7086&#34;&gt;</span><span class="cp">{{</span> <span class="s1">&#39;▰&#39;</span> <span class="o">*</span> <span class="o">(</span><span class="m">24</span> <span class="o">-</span> <span class="nv">d</span><span class="o">)</span> <span class="cp">}}</span><span class="x">&lt;/font&gt;
+</span></span></span><span class="line"><span class="cl"><span class="cp">{%</span>- <span class="k">elif</span> <span class="nv">m</span> <span class="o">==</span> <span class="m">12</span> <span class="k">and</span> <span class="nv">d</span> <span class="o">==</span> <span class="m">24</span> <span class="k">and</span> <span class="nv">hh</span> <span class="o">&lt;</span> <span class="m">20</span> -<span class="cp">%}</span><span class="x">
+</span></span></span><span class="line"><span class="cl"><span class="x">&gt; 🎄 **It&#39;s tonight!** Santa comes after 8 pm&lt;br&gt;&lt;font color=&#34;#a6e3a1&#34;&gt;</span><span class="cp">{{</span> <span class="s1">&#39;▰&#39;</span> <span class="o">*</span> <span class="m">23</span> <span class="cp">}}</span><span class="x">&lt;/font&gt;&lt;font color=&#34;#f9e2af&#34;&gt;▰&lt;/font&gt;
+</span></span></span><span class="line"><span class="cl"><span class="cp">{%</span>- <span class="k">elif</span> <span class="nv">m</span> <span class="o">==</span> <span class="m">12</span> <span class="k">and</span> <span class="nv">d</span> <span class="o">==</span> <span class="m">24</span> -<span class="cp">%}</span><span class="x">
+</span></span></span><span class="line"><span class="cl"><span class="x">&gt; 🎅 **Santa is on his way**&lt;br&gt;bedtime, kids!
+</span></span></span><span class="line"><span class="cl"><span class="cp">{%</span>- <span class="k">elif</span> <span class="nv">m</span> <span class="o">==</span> <span class="m">12</span> <span class="k">and</span> <span class="nv">d</span> <span class="o">==</span> <span class="m">25</span> -<span class="cp">%}</span><span class="x">
+</span></span></span><span class="line"><span class="cl"><span class="x">&gt; 🎁 **He came!**&lt;br&gt;The presents are waiting
+</span></span></span><span class="line"><span class="cl"><span class="cp">{%</span>- <span class="k">endif</span> -<span class="cp">%}</span><span class="x">
+</span></span></span></code></pre></div><p>The <code>-</code> signs inside <code>{%- … -%}</code> remove the line breaks around the template tags. Without them, an empty line would sneak between the <code>&gt;</code> and the text, and the quote would break.</p>
+<h2 id="a-sleigh-on-christmas-eve">A sleigh on Christmas Eve</h2>
+<p>The sleigh is an emoji in a CSS pseudo-element (<code>h1::after</code>), placed on the greeting title and moved from the left edge to the right edge with a keyframe animation. A slight wave on the vertical axis makes it fly rather than slide, and a golden <code>drop-shadow</code> leaves a trail behind it.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-css" data-lang="css"><span class="line"><span class="cl"><span class="nt">h1</span> <span class="p">{</span> <span class="k">position</span><span class="p">:</span> <span class="kc">relative</span><span class="p">;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="nt">h1</span><span class="p">::</span><span class="nd">after</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">content</span><span class="p">:</span> <span class="s2">&#34;🛷🎅&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">white-space</span><span class="p">:</span> <span class="kc">nowrap</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">position</span><span class="p">:</span> <span class="kc">absolute</span><span class="p">;</span> <span class="k">top</span><span class="p">:</span> <span class="mi">-10</span><span class="kt">px</span><span class="p">;</span> <span class="k">left</span><span class="p">:</span> <span class="mi">-20</span><span class="kt">%</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">font-size</span><span class="p">:</span> <span class="mi">24</span><span class="kt">px</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">  <span class="k">filter</span><span class="p">:</span> <span class="nb">drop-shadow</span><span class="p">(</span><span class="mi">-12</span><span class="kt">px</span> <span class="mi">4</span><span class="kt">px</span> <span class="mi">6</span><span class="kt">px</span> <span class="nb">rgba</span><span class="p">(</span><span class="mi">249</span><span class="p">,</span><span class="mi">226</span><span class="p">,</span><span class="mi">175</span><span class="p">,</span><span class="mf">0.6</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">  <span class="k">animation</span><span class="p">:</span> <span class="n">sleigh</span> <span class="mi">10</span><span class="kt">s</span> <span class="kc">linear</span> <span class="kc">infinite</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">@</span><span class="k">keyframes</span> <span class="nt">sleigh</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">0</span><span class="o">%</span>   <span class="p">{</span> <span class="k">left</span><span class="p">:</span> <span class="mi">-20</span><span class="kt">%</span><span class="p">;</span> <span class="k">transform</span><span class="p">:</span> <span class="nb">translateY</span><span class="p">(</span><span class="mi">14</span><span class="kt">px</span><span class="p">);</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">50</span><span class="o">%</span>  <span class="p">{</span> <span class="k">transform</span><span class="p">:</span> <span class="nb">translateY</span><span class="p">(</span><span class="mi">-6</span><span class="kt">px</span><span class="p">);</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">100</span><span class="o">%</span> <span class="p">{</span> <span class="k">left</span><span class="p">:</span> <span class="mi">110</span><span class="kt">%</span><span class="p">;</span> <span class="k">transform</span><span class="p">:</span> <span class="nb">translateY</span><span class="p">(</span><span class="mi">10</span><span class="kt">px</span><span class="p">);</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><figure style="text-align:center;margin:1.5rem 0">
+  <img src="/images/ChristmasDashboard-ChristmasEve.png" alt="Phone-sized view of the dashboard on Christmas Eve: a sleigh and Santa emoji with a golden glow flying past the greeting 'Good evening', and a box reading 'Santa is on his way, bedtime, kids!'" width="340" loading="lazy">
+  <figcaption>December 24 after 8 pm: the sleigh crosses the greeting. (Illustration, frozen mid-flight.)</figcaption>
+</figure>
+<h2 id="snow-on-christmas-day">Snow on Christmas Day</h2>
+<p>The snow is two layers covering the whole screen, each one a tile of snowflakes (<code>❄</code> characters in a small SVG, written inline as a <code>data:</code> URL) repeated in every direction, with the tile scrolling down.</p>
+<ul>
+<li><strong>Two layers, two speeds.</strong> Big flakes on a 300 px tile move slowly, small flakes on a 200 px tile move faster and sideways. The difference in speed and size gives depth for free.</li>
+<li><strong>A loop without a jump.</strong> The animation moves the background by 600 px down, a multiple of both tile heights, and sideways by exactly one tile width. At the end of the loop, the picture is identical to the start, so the restart can't be seen.</li>
+<li><strong><code>position: fixed</code> and <code>inset: 0</code></strong> stretch the layers over the whole screen, not only over the card.</li>
+<li><strong><code>pointer-events: none</code></strong> lets every tap go through the snow to the buttons underneath. Without it, the dashboard would be frozen on Christmas Day.</li>
+</ul>
+<figure style="text-align:center;margin:1.5rem 0">
+  <img src="/images/ChristmasDashboard-ChristmasDay.png" alt="Phone-sized view of the dashboard on Christmas Day: the greeting reads 'Merry Christmas', a box says 'He came! The presents are waiting', and white snowflakes of two sizes cover the whole screen, over the tiles" width="340" loading="lazy">
+  <figcaption>December 25: snow over the whole screen. (Illustration; on the phone, the flakes keep falling.)</figcaption>
+</figure>
+<h2 id="respecting-reduce-motion">Respecting &quot;reduce motion&quot;</h2>
+<p>Every animation is wrapped in <code>@media (prefers-reduced-motion: no-preference)</code>. On a phone where the user asked for fewer animations (an accessibility setting on iOS and Android), the countdown still shows, but nothing moves and nothing falls.</p>
+<h2 id="pitfalls-met-on-real-phones">Pitfalls met on real phones</h2>
+<p>None of these showed up in a desktop browser.</p>
+<ul>
+<li><strong>Santa looked like a cat.</strong> Emoji are drawn by the phone, not by Home Assistant. On an iPhone, 🎅 is only a round face with a white beard and a fur-trimmed hat: at 24 pixels and in motion, it reads as a white cat with two ears. The sleigh itself was fine. If you hit the same problem, make Santa bigger, or swap him for reindeer pulling the sleigh.</li>
+<li><strong>The sleigh wrapped at the right edge.</strong> As the pseudo-element moves right, the room left for it shrinks, and the browser puts the second emoji on a new line. <code>white-space: nowrap</code> keeps the sleigh and its passenger together.</li>
+<li><strong>Reindeer face the wrong way.</strong> On most platforms 🦌 looks left. A sleigh moving right then has its reindeer looking backwards. <code>transform: scaleX(-1)</code> flips them, but has to be repeated in every keyframe, since the animation also sets <code>transform</code>.</li>
+<li><strong>The second line was out of line.</strong> When the first line of a box starts with an emoji and the second doesn't, the second one looks shifted to the left. A hanging indent fixes it: <code>padding-left: 22px; text-indent: -22px;</code> on the paragraph.</li>
+<li><strong>The greeting card turned black in the iPhone app</strong>, now and then, and lost its Christmas box. It was not the templates: at those moments card-mod was not applied at all. The fix, recommended by card-mod itself, is to load it as a frontend module rather than only as a dashboard resource (next section).</li>
+</ul>
+<h2 id="load-card-mod-as-a-frontend-module">Load card-mod as a frontend module</h2>
+<p>In <code>configuration.yaml</code>, add card-mod as an extra module, with <strong>the exact URL of the dashboard resource</strong> that HACS installed (Settings → Dashboards → ⋮ → Resources):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">frontend</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">extra_module_url</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span>- <span class="l">/local/community/lovelace-card-mod/card-mod.js?v=&lt;the version in your resource URL&gt;</span><span class="w">
+</span></span></span></code></pre></div><p>Restart Home Assistant, then reset the frontend cache of the companion app, from its own settings.</p>
+<div class="callout callout-warning" role="note">
+  <p class="callout-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /> <path d="M12 16h.01" /> </svg><span>After every card-mod update</span></p>
+  <p>The URL of the resource changes with each update. Copy the new one into <code>extra_module_url</code>, otherwise card-mod is loaded twice and Home Assistant warns that the card is &quot;already patched&quot;.</p>
+</div><h2 id="testing-before-christmas">Testing before Christmas</h2>
+<p>Waiting until December 24 to see whether the sleigh flies is not an option. The styles start with a switch:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-jinja" data-lang="jinja"><span class="line"><span class="cl"><span class="cp">{%</span> <span class="k">set</span> <span class="nv">test</span> <span class="o">=</span> <span class="s1">&#39;no&#39;</span> <span class="cp">%}</span><span class="x">
+</span></span></span></code></pre></div><p>Set it to <code>'sleigh'</code> or <code>'snow'</code>, save, and the effect shows immediately. Set it back to <code>'no'</code> afterwards, or Santa will fly every evening until January.</p>
+<h2 id="the-full-card">The full card</h2>
+<p>Here is the whole greeting card. The two sensors are an outdoor and a living room temperature: replace them with yours. The colours come from the Catppuccin Mocha palette used by the rest of <a href="/posts/AnAppLikeHomeAssistantDashboard">my dashboard</a>.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l">markdown</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p">|-</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">  {% set h = now().hour %} # {% if now().month == 12 and now().day == 25 %}Merry Christmas{% elif h &lt; 6 %}Good night{% elif h &lt; 12 %}Good morning{% elif h &lt; 18 %}Good afternoon{% else %}Good evening{% endif %}&lt;br&gt;{{ user }}
+</span></span></span><span class="line"><span class="cl"><span class="sd">  {{ states(&#39;sensor.outdoor_temperature&#39;) | float(0) | round(0) }}° outside · {{ states(&#39;sensor.living_room_temperature&#39;) | float(0) | round(1) }}° in the living room
+</span></span></span><span class="line"><span class="cl"><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">  {% set m, d, hh = now().month, now().day, now().hour -%}{%- if m == 12 and d &lt;= 23 -%}&gt; 🎄 **Only {{ 25 - d }} days** until Christmas&lt;br&gt;&lt;font color=&#34;#a6e3a1&#34;&gt;{{ &#39;▰&#39; * (d - 1) }}&lt;/font&gt;&lt;font color=&#34;#f9e2af&#34;&gt;▰&lt;/font&gt;&lt;font color=&#34;#6c7086&#34;&gt;{{ &#39;▰&#39; * (24 - d) }}&lt;/font&gt;{%- elif m == 12 and d == 24 and hh &lt; 20 -%}&gt; 🎄 **It&#39;s tonight!** Santa comes after 8 pm&lt;br&gt;&lt;font color=&#34;#a6e3a1&#34;&gt;{{ &#39;▰&#39; * 23 }}&lt;/font&gt;&lt;font color=&#34;#f9e2af&#34;&gt;▰&lt;/font&gt;{%- elif m == 12 and d == 24 -%}&gt; 🎅 **Santa is on his way**&lt;br&gt;bedtime, kids!{%- elif m == 12 and d == 25 -%}&gt; 🎁 **He came!**&lt;br&gt;The presents are waiting{%- endif -%}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">card_mod</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">style</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">&#34;.&#34;: </span><span class="p">|</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">      ha-card {
+</span></span></span><span class="line"><span class="cl"><span class="sd">        --ha-card-background: transparent;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        --ha-card-border-width: 0;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        background: transparent !important;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        border: none !important;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        box-shadow: none !important;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        backdrop-filter: none !important;
+</span></span></span><span class="line"><span class="cl"><span class="sd">      }</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">&#34;ha-markdown$&#34;: </span><span class="p">|</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">      h1 { font-size: 34px; line-height: 40px; font-weight: 600; color: #ffffff; margin: 0 0 6px; }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      p { font-size: 14px; color: #a6adc8; margin: 0; }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      /* Christmas box: the quote line only exists from December 1 to 25 */
+</span></span></span><span class="line"><span class="cl"><span class="sd">      blockquote {
+</span></span></span><span class="line"><span class="cl"><span class="sd">        margin: 12px 0 0;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        padding: 9px 12px;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        border: 1px solid rgba(166,227,161,0.30);
+</span></span></span><span class="line"><span class="cl"><span class="sd">        border-radius: 16px;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        background: rgba(166,227,161,0.12);
+</span></span></span><span class="line"><span class="cl"><span class="sd">      }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      blockquote p { font-size: 13px; line-height: 20px; color: #a6e3a1 !important; padding-left: 22px; text-indent: -22px; }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      blockquote strong { color: #ffffff; font-weight: 600; }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      blockquote font { font-size: 11px; letter-spacing: 1px; } /* the advent bar fits a phone width */
+</span></span></span><span class="line"><span class="cl"><span class="sd">      /* Effects: sleigh on December 24 from 8 pm, snow on December 25.
+</span></span></span><span class="line"><span class="cl"><span class="sd">         To test now, set test to &#39;sleigh&#39; or &#39;snow&#39;. */
+</span></span></span><span class="line"><span class="cl"><span class="sd">      {% set test = &#39;no&#39; %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">      {% set m, d, hh = now().month, now().day, now().hour %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">      {% if test == &#39;sleigh&#39; or (m == 12 and d == 24 and hh &gt;= 20) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">      h1 { position: relative; }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      @media (prefers-reduced-motion: no-preference) {
+</span></span></span><span class="line"><span class="cl"><span class="sd">        h1::after {
+</span></span></span><span class="line"><span class="cl"><span class="sd">          content: &#34;🛷🎅&#34;; white-space: nowrap; position: absolute; top: -10px; left: -20%; font-size: 24px;
+</span></span></span><span class="line"><span class="cl"><span class="sd">          filter: drop-shadow(-12px 4px 6px rgba(249,226,175,0.6));
+</span></span></span><span class="line"><span class="cl"><span class="sd">          animation: sleigh 10s linear infinite;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        }
+</span></span></span><span class="line"><span class="cl"><span class="sd">        @keyframes sleigh {
+</span></span></span><span class="line"><span class="cl"><span class="sd">          0% { left: -20%; transform: translateY(14px); }
+</span></span></span><span class="line"><span class="cl"><span class="sd">          50% { transform: translateY(-6px); }
+</span></span></span><span class="line"><span class="cl"><span class="sd">          100% { left: 110%; transform: translateY(10px); }
+</span></span></span><span class="line"><span class="cl"><span class="sd">        }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">      {% if test == &#39;snow&#39; or (m == 12 and d == 25) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">      @media (prefers-reduced-motion: no-preference) {
+</span></span></span><span class="line"><span class="cl"><span class="sd">        :host::before, :host::after {
+</span></span></span><span class="line"><span class="cl"><span class="sd">          content: &#34;&#34;;
+</span></span></span><span class="line"><span class="cl"><span class="sd">          position: fixed;
+</span></span></span><span class="line"><span class="cl"><span class="sd">          inset: 0;
+</span></span></span><span class="line"><span class="cl"><span class="sd">          pointer-events: none;
+</span></span></span><span class="line"><span class="cl"><span class="sd">          z-index: 9999;
+</span></span></span><span class="line"><span class="cl"><span class="sd">          background-repeat: repeat;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        }
+</span></span></span><span class="line"><span class="cl"><span class="sd">        :host::before {
+</span></span></span><span class="line"><span class="cl"><span class="sd">          background-image: url(&#34;data:image/svg+xml,%3Csvg xmlns=&#39;http://www.w3.org/2000/svg&#39; width=&#39;300&#39; height=&#39;300&#39;%3E%3Ctext x=&#39;124&#39; y=&#39;158&#39; font-size=&#39;19&#39; fill=&#39;white&#39; fill-opacity=&#39;0.76&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;84&#39; y=&#39;75&#39; font-size=&#39;22&#39; fill=&#39;white&#39; fill-opacity=&#39;0.90&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;136&#39; y=&#39;112&#39; font-size=&#39;16&#39; fill=&#39;white&#39; fill-opacity=&#39;0.84&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;112&#39; y=&#39;277&#39; font-size=&#39;14&#39; fill=&#39;white&#39; fill-opacity=&#39;0.78&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;12&#39; y=&#39;251&#39; font-size=&#39;19&#39; fill=&#39;white&#39; fill-opacity=&#39;0.81&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;225&#39; y=&#39;124&#39; font-size=&#39;16&#39; fill=&#39;white&#39; fill-opacity=&#39;0.84&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;245&#39; y=&#39;125&#39; font-size=&#39;20&#39; fill=&#39;white&#39; fill-opacity=&#39;0.89&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3C/svg%3E&#34;);
+</span></span></span><span class="line"><span class="cl"><span class="sd">          animation: snow-slow 20s linear infinite;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        }
+</span></span></span><span class="line"><span class="cl"><span class="sd">        :host::after {
+</span></span></span><span class="line"><span class="cl"><span class="sd">          background-image: url(&#34;data:image/svg+xml,%3Csvg xmlns=&#39;http://www.w3.org/2000/svg&#39; width=&#39;200&#39; height=&#39;200&#39;%3E%3Ctext x=&#39;156&#39; y=&#39;27&#39; font-size=&#39;9&#39; fill=&#39;white&#39; fill-opacity=&#39;0.67&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;47&#39; y=&#39;45&#39; font-size=&#39;11&#39; fill=&#39;white&#39; fill-opacity=&#39;0.68&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;184&#39; y=&#39;39&#39; font-size=&#39;8&#39; fill=&#39;white&#39; fill-opacity=&#39;0.58&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;52&#39; y=&#39;109&#39; font-size=&#39;7&#39; fill=&#39;white&#39; fill-opacity=&#39;0.48&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;44&#39; y=&#39;158&#39; font-size=&#39;9&#39; fill=&#39;white&#39; fill-opacity=&#39;0.55&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;153&#39; y=&#39;120&#39; font-size=&#39;10&#39; fill=&#39;white&#39; fill-opacity=&#39;0.48&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;127&#39; y=&#39;38&#39; font-size=&#39;7&#39; fill=&#39;white&#39; fill-opacity=&#39;0.57&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;168&#39; y=&#39;67&#39; font-size=&#39;7&#39; fill=&#39;white&#39; fill-opacity=&#39;0.60&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3Ctext x=&#39;65&#39; y=&#39;146&#39; font-size=&#39;9&#39; fill=&#39;white&#39; fill-opacity=&#39;0.64&#39; font-family=&#39;sans-serif&#39;%3E%E2%9D%84%3C/text%3E%3C/svg%3E&#34;);
+</span></span></span><span class="line"><span class="cl"><span class="sd">          animation: snow-fast 12s linear infinite;
+</span></span></span><span class="line"><span class="cl"><span class="sd">        }
+</span></span></span><span class="line"><span class="cl"><span class="sd">        @keyframes snow-slow { from { background-position: 0 0; } to { background-position: 300px 600px; } }
+</span></span></span><span class="line"><span class="cl"><span class="sd">        @keyframes snow-fast { from { background-position: 0 0; } to { background-position: -200px 600px; } }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      }
+</span></span></span><span class="line"><span class="cl"><span class="sd">      {% endif %}</span><span class="w">
+</span></span></span></code></pre></div><h2 id="what-i-would-keep-for-next-year">What I would keep for next year</h2>
+<p>The pattern is reusable for any date: a line of text that only exists on certain days, styled by card-mod with a condition on <code>now()</code>. Halloween, a birthday, the first day of the holidays: the same card can carry them all, and the dashboard goes back to its quiet self the next morning.</p>
+<p>Merry Christmas! 🎄</p>]]></content:encoded></item><item><title>A home that speaks only when it matters (3/6): alerts worth having</title><link>https://www.fabmoll.be/posts/HomeAssistantAlertsWorthHaving.html</link><pubDate>Mon, 14 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/HomeAssistantAlertsWorthHaving.html</guid><description>Third part of the series: designing Home Assistant alerts that only appear when an action is needed, from open doors to dead batteries and water leaks, and the rules that keep them from turning into notification fatigue.</description><content:encoded><![CDATA[<p>After <a href="/posts/AnAppLikeHomeAssistantDashboard">the dashboard</a>, this week is about the alerts it shows. They are the heart of &quot;a home that speaks only when it matters&quot;: an alert that cries wolf gets ignored, and then the one that counts gets ignored too.</p>
 <h2 id="the-test-every-alert-must-pass">The test every alert must pass</h2>
 <p>Before adding an alert, I ask one question: <strong>can someone do something about it right now?</strong></p>
 <ul>
