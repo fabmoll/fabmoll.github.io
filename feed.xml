@@ -39,7 +39,7 @@
 	</tbody>
 </table>
 <p>No helper entity, no automation: the date is read directly in the templates with <code>now()</code>.</p>
-<figure style="text-align:center;margin:1.5rem 0">
+<figure>
   <img src="/images/ChristmasDashboard-Countdown.png" alt="Phone-sized view of the dashboard home screen on December 17: the greeting, then a green box reading 'Only 8 days until Christmas' above an advent bar of 24 segments, 16 green, one gold and 7 grey, and room tiles below" width="340" loading="lazy">
   <figcaption>December 17: the countdown and its advent bar. (Illustration rebuilt from the card's CSS, in English and with a made-up name; my real dashboard is in French.)</figcaption>
 </figure>
@@ -79,7 +79,7 @@
 </span></span><span class="line"><span class="cl">  <span class="nt">50</span><span class="o">%</span>  <span class="p">{</span> <span class="k">transform</span><span class="p">:</span> <span class="nb">translateY</span><span class="p">(</span><span class="mi">-6</span><span class="kt">px</span><span class="p">);</span> <span class="p">}</span>
 </span></span><span class="line"><span class="cl">  <span class="nt">100</span><span class="o">%</span> <span class="p">{</span> <span class="k">left</span><span class="p">:</span> <span class="mi">110</span><span class="kt">%</span><span class="p">;</span> <span class="k">transform</span><span class="p">:</span> <span class="nb">translateY</span><span class="p">(</span><span class="mi">10</span><span class="kt">px</span><span class="p">);</span> <span class="p">}</span>
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
-</span></span></code></pre></div><figure style="text-align:center;margin:1.5rem 0">
+</span></span></code></pre></div><figure>
   <img src="/images/ChristmasDashboard-ChristmasEve.png" alt="Phone-sized view of the dashboard on Christmas Eve: a sleigh and Santa emoji with a golden glow flying past the greeting 'Good evening', and a box reading 'Santa is on his way, bedtime, kids!'" width="340" loading="lazy">
   <figcaption>December 24 after 8 pm: the sleigh crosses the greeting. (Illustration, frozen mid-flight.)</figcaption>
 </figure>
@@ -91,7 +91,7 @@
 <li><strong><code>position: fixed</code> and <code>inset: 0</code></strong> stretch the layers over the whole screen, not only over the card.</li>
 <li><strong><code>pointer-events: none</code></strong> lets every tap go through the snow to the buttons underneath. Without it, the dashboard would be frozen on Christmas Day.</li>
 </ul>
-<figure style="text-align:center;margin:1.5rem 0">
+<figure>
   <img src="/images/ChristmasDashboard-ChristmasDay.png" alt="Phone-sized view of the dashboard on Christmas Day: the greeting reads 'Merry Christmas', a box says 'He came! The presents are waiting', and white snowflakes of two sizes cover the whole screen, over the tiles" width="340" loading="lazy">
   <figcaption>December 25: snow over the whole screen. (Illustration; on the phone, the flakes keep falling.)</figcaption>
 </figure>
@@ -204,7 +204,7 @@
 <li>The outside temperature: no. That is information, not an alert. It belongs in the greeting, not in a red banner.</li>
 </ul>
 <p>If the answer is no, it goes on a screen you open on purpose, not on the home screen.</p>
-<figure style="text-align:center;margin:1.5rem 0">
+<figure>
   <img src="/images/HaAlerts-HomeAlerts.png" alt="Screenshot of two pink alert banners on the home screen: a kitchen window open and a radiator valve in error" width="380" loading="lazy">
   <figcaption>Two pink alerts on the home screen. When everything is fine, this area is simply empty.</figcaption>
 </figure>
@@ -486,14 +486,14 @@
 <li><strong>Bubble Card and Mushroom.</strong> One home screen, rooms opening as <strong>pop-ups</strong> that slide up and close with a swipe, and a bottom navigation bar. Better, but still very close to the default look: dark grey everywhere.</li>
 <li><strong>A real visual direction.</strong> A dark gradient background, translucent &quot;frosted glass&quot; cards, big typography, one colour per room, a floating navigation pill. This is the one that stuck.</li>
 </ol>
-<figure style="text-align:center;margin:1.5rem 0">
+<figure>
   <img src="/images/HaDashboard-FirstGlassVersion.png" alt="Phone screenshot of the dashboard home screen: greeting, two pink alerts for open windows, power and shutter figures, and coloured room tiles in two columns" width="340" loading="lazy">
   <figcaption>Version 3: the visual direction is there, but the greeting is small and the key figures are hard to read. (The interface is in French; names are blurred.)</figcaption>
 </figure>
 <ol start="4">
 <li><strong>Polishing on a real phone.</strong> Labels that wrapped and squeezed the numbers, a navigation bar hidden behind Android's system buttons, a card too short for its two lines of text. None of that shows on a desktop browser.</li>
 </ol>
-<figure style="text-align:center;margin:1.5rem 0">
+<figure>
   <img src="/images/HaDashboard-Home.png" alt="Phone screenshot of the final home screen: large greeting, one pink alert, big power and shutter figures, and room tiles with a colour per room" width="340" loading="lazy">
   <figcaption>Version 4, after polishing on the phone: big greeting, readable key figures, one colour per room.</figcaption>
 </figure>
@@ -516,7 +516,7 @@
 </ul>
 <h2 id="a-colour-code-that-means-something">A colour code that means something</h2>
 <p>Colour is the first thing the eye reads, so it has to carry meaning.</p>
-<figure style="text-align:center;margin:1.5rem 0">
+<figure>
   <img src="/images/HaDashboard-Shutters.png" alt="Screenshot of the shutters pop-up: three shutters in yellow tiles marked open and one in a blue tile marked closed, each with up, stop and down buttons" width="300" loading="lazy">
   <figcaption>Shutters: yellow when open, blue when closed. The arrow matching the current state is greyed out.</figcaption>
 </figure>
