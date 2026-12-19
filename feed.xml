@@ -1,4 +1,111 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Thu, 17 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>A festive dashboard: a Christmas countdown, a sleigh and snow in Home Assistant</title><link>https://www.fabmoll.be/posts/ChristmasOnTheHomeAssistantDashboard.html</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/ChristmasOnTheHomeAssistantDashboard.html</guid><description>How I added a Christmas countdown with an advent bar, a sleigh animation on Christmas Eve and falling snow on Christmas Day to my Home Assistant dashboard, using one markdown card, Jinja templates and card-mod, plus the pitfalls met on real phones.</description><content:encoded><![CDATA[<p>My dashboard follows one rule: <a href="/posts/AnAppLikeHomeAssistantDashboard">it only speaks when it matters</a>. In December, I bent that rule a little. For the family, Christmas matters.</p>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Sat, 19 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>SmartThings now needs a paid plan in Home Assistant: pay, go local, or drop it?</title><link>https://www.fabmoll.be/posts/SmartThingsNowNeedsAPaidPlanInHomeAssistant.html</link><pubDate>Sat, 19 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/SmartThingsNowNeedsAPaidPlanInHomeAssistant.html</guid><description>Since December 15, 2026, the Home Assistant SmartThings integration needs the paid SmartThings API Developer Plan. What changed, the &amp;#39;API quota exceeded&amp;#39; error, and the alternatives: energy plugs, sensors, LocalThings, or paying.</description><content:encoded><![CDATA[<p>One morning, the SmartThings integration in my Home Assistant was stuck on a red error. Nothing was broken on my side: Samsung had started charging for it.</p>
+<div class="callout callout-important" role="note">
+  <p class="callout-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M8 9h8" /> <path d="M8 13h6" /> <path d="M15 18h-2l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v5.5" /> <path d="M19 16v3" /> <path d="M19 22v.01" /> </svg><span>Checked on December 18, 2026</span></p>
+  <p>Samsung writes that plan details, pricing and availability may change. Every fact below gives its source and date, all listed at the end.</p>
+</div><h2 id="what-changed">What changed</h2>
+<p>On November 4, 2026, Samsung announced <strong>SmartThings API plans</strong>. Since <strong>December 15, 2026</strong>, the old Home Assistant integration no longer works, and the new one, shipped in the Home Assistant release of December 2, needs a paid plan to reach the SmartThings cloud (<a href="https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942">SmartThings</a>, <a href="https://www.nabucasa.com/news/2026-12-15-smartthings-to-home-assistant/">Nabu Casa</a>).</p>
+<p>Without a plan, the integration fails at startup and keeps retrying. This is what I saw:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">Failed setup, will retry: SmartThings API quota exceeded. SmartThings requires
+</span></span><span class="line"><span class="cl">an active API plan with remaining API usage quotas to access the SmartThings APIs.
+</span></span></code></pre></div><p>Home Assistant documents this case as &quot;SmartThings API quota exceeded&quot; in its <a href="https://www.home-assistant.io/integrations/smartthings">troubleshooting section</a>. Retrying will not help: nothing changes until the account has a plan.</p>
+<h2 id="the-plan">The plan</h2>
+<ul>
+<li><strong>Name:</strong> SmartThings API Developer Plan, for personal use.</li>
+<li><strong>Price:</strong> $4.99 a month in the US, before tax (<a href="https://smart-home.space/smart-home/smartthings-home-assistant-paid-api">smart-home.space</a>, citing the SmartThings FAQ). I found no official price in euros: the Developer Center shows the local one.</li>
+<li><strong>Quota:</strong> 100,000 API calls a month and up to 10 apps, <strong>per account</strong> (<a href="https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942">SmartThings</a>). Everything using your account shares it. When it runs out, SmartThings refuses requests until more quota is available (<a href="https://www.home-assistant.io/integrations/smartthings">Home Assistant</a>).</li>
+<li><strong>Countries:</strong> only a few at launch. The list reported by <a href="https://smart-home.space/smart-home/smartthings-home-assistant-paid-api">smart-home.space</a> has nine, including <strong>Belgium</strong>, France, the Netherlands and Germany. Samsung points to its FAQ for the official list.</li>
+<li><strong>Where:</strong> the plans page of the <a href="https://developer.smartthings.com/console/service-integrations/manage-plans">SmartThings Developer Center</a>.</li>
+</ul>
+<h2 id="first-question-what-does-home-assistant-really-do-with-it">First question: what does Home Assistant really do with it?</h2>
+<p>Before paying for one more subscription, look at what your automations actually use from that device. Most of the time, it is one of these:</p>
+<table>
+	<thead>
+			<tr>
+					<th>What you use</th>
+					<th>Cheapest way</th>
+					<th>Cloud</th>
+					<th>Subscription</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>&quot;The cycle is finished&quot;</td>
+					<td>An energy-monitoring plug</td>
+					<td>no</td>
+					<td>no</td>
+			</tr>
+			<tr>
+					<td>The appliance is running, the door is open</td>
+					<td>A vibration, contact or temperature sensor</td>
+					<td>no</td>
+					<td>no</td>
+			</tr>
+			<tr>
+					<td>Real control and every state</td>
+					<td>LocalThings (community)</td>
+					<td>no, after setup</td>
+					<td>no</td>
+			</tr>
+			<tr>
+					<td>Everything as before, no tinkering</td>
+					<td>The SmartThings Developer Plan</td>
+					<td>yes</td>
+					<td>yes</td>
+			</tr>
+			<tr>
+					<td>Nothing useful</td>
+					<td>Remove the integration</td>
+					<td></td>
+					<td></td>
+			</tr>
+	</tbody>
+</table>
+<p>The first two lines are not a downgrade. A plug or a sensor works locally, answers in a second, and keeps working whatever Samsung decides next year.</p>
+<h2 id="option-1-a-plug-or-a-sensor">Option 1: a plug or a sensor</h2>
+<p>Nabu Casa, the company behind Home Assistant, suggests simple workarounds for Samsung appliances (<a href="https://www.nabucasa.com/news/2026-12-15-smartthings-to-home-assistant/">Nabu Casa</a>):</p>
+<ul>
+<li><strong>Washing machine:</strong> an energy-monitoring plug. The cycle is over when the power stays under about 3 W for 2 minutes.</li>
+<li><strong>Dryer:</strong> an electric dryer draws too much for most plugs, so use a Zigbee vibration sensor instead: done when it stays still for 5 minutes.</li>
+<li><strong>Fridge:</strong> a door contact sensor and a temperature sensor.</li>
+</ul>
+<p>Check the plug's maximum power against the appliance before you plug it in.</p>
+<p>In Home Assistant, &quot;under 3 W for 2 minutes&quot; is a numeric state trigger with a <code>for</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">triggers</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">numeric_state</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">sensor.washer_plug_power</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">below</span><span class="p">:</span><span class="w"> </span><span class="m">3</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">for</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;00:02:00&#34;</span><span class="w">
+</span></span></span></code></pre></div><p>Replace <code>sensor.washer_plug_power</code> with your plug's power sensor.</p>
+<h2 id="option-2-localthings-local-control">Option 2: LocalThings, local control</h2>
+<p><a href="https://github.com/mbillow/localthings">LocalThings</a> is a community integration that talks to Samsung appliances over your home network, without the cloud. It is MIT-licensed and listed in HACS, the community store for Home Assistant: search &quot;LocalThings&quot; in HACS, no custom repository needed.</p>
+<p>What to know before trying it (<a href="https://github.com/mbillow/localthings">LocalThings README</a>, <a href="https://www.nabucasa.com/news/2026-12-15-smartthings-to-home-assistant/">Nabu Casa</a>):</p>
+<ul>
+<li>It covers washers, dryers, fridges, air conditioners, ovens, dishwashers and more. <strong>Most models from about 2022 work</strong>; some older ones use another protocol that needs a device token.</li>
+<li><strong>Keep the appliance registered in SmartThings.</strong> Removing it can reset its network settings.</li>
+<li>Support depends on the model, not only the year: some appliances refuse the automatic certificate, and for some the key cannot be obtained yet.</li>
+<li>It is a community project with no official support. Nabu Casa's support team cannot help with it.</li>
+</ul>
+<h2 id="option-3-pay">Option 3: pay</h2>
+<p>If the appliance does a lot in your automations and you do not want to tinker, the plan is the simplest way. After subscribing:</p>
+<ul>
+<li><strong>An existing setup</strong> keeps working until it needs to be reauthenticated. Home Assistant then offers to reconnect with the existing app, or to create a new one with a personal access token (<a href="https://www.home-assistant.io/integrations/smartthings">Home Assistant</a>).</li>
+<li><strong>Samsung's instructions</strong> are to update Home Assistant, remove the integration, add it again and enter a personal access token. Your automations keep their device IDs (<a href="https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942">SmartThings</a>).</li>
+</ul>
+<p>The two descriptions differ: try reauthentication first, and remove and add it again only if that fails. The personal access token is only valid for 24 hours, so create it just before you start.</p>
+<h2 id="option-4-drop-it">Option 4: drop it</h2>
+<p>If nothing important depends on it, remove the integration: <em>Settings → Devices &amp; services → SmartThings → Delete</em>. The red error and the retries in the logs stop. Also delete the &quot;Home Assistant&quot; app in the SmartThings app.</p>
+<h2 id="and-the-other-smartthings-devices">And the other SmartThings devices</h2>
+<p>If you used SmartThings as a hub, Nabu Casa's guide explains how to move each kind of device: Zigbee and Z-Wave to a local adapter, Matter devices shared with a pairing code, Hue or Shelly through their own integrations, Samsung TVs through the Samsung Smart TV integration (<a href="https://www.nabucasa.com/news/2026-12-15-smartthings-to-home-assistant/">Nabu Casa</a>).</p>
+<h2 id="my-take">My take</h2>
+<p>Paying for a service is fair, but this one only gives back what the device already did. It is also a good reminder of why I prefer local devices: a cloud I do not control can change its rules overnight. For most appliances, a cheap plug that measures power answers the only question I really ask them: is it done?</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>SmartThings Community, <a href="https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942">Changes to the SmartThings integration for Home Assistant</a>, November 4, 2026.</li>
+<li>Nabu Casa, <a href="https://www.nabucasa.com/news/2026-12-15-smartthings-to-home-assistant/">Move your SmartThings devices to Home Assistant</a>, December 15, 2026.</li>
+<li>Home Assistant, <a href="https://www.home-assistant.io/integrations/smartthings">SmartThings integration documentation</a>, read December 18, 2026.</li>
+<li>smart-home.space, <a href="https://smart-home.space/smart-home/smartthings-home-assistant-paid-api">SmartThings now costs $4.99/month in Home Assistant</a>, checked December 17, 2026.</li>
+<li>LocalThings, <a href="https://github.com/mbillow/localthings">GitHub repository</a>, read December 18, 2026.</li>
+</ul>]]></content:encoded></item><item><title>A festive dashboard: a Christmas countdown, a sleigh and snow in Home Assistant</title><link>https://www.fabmoll.be/posts/ChristmasOnTheHomeAssistantDashboard.html</link><pubDate>Thu, 17 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/ChristmasOnTheHomeAssistantDashboard.html</guid><description>How I added a Christmas countdown with an advent bar, a sleigh animation on Christmas Eve and falling snow on Christmas Day to my Home Assistant dashboard, using one markdown card, Jinja templates and card-mod, plus the pitfalls met on real phones.</description><content:encoded><![CDATA[<p>My dashboard follows one rule: <a href="/posts/AnAppLikeHomeAssistantDashboard">it only speaks when it matters</a>. In December, I bent that rule a little. For the family, Christmas matters.</p>
 <p>So the greeting at the top of the home screen now counts the days, a sleigh crosses the screen on Christmas Eve, and it snows on Christmas Day. Everything turns itself on and off: nothing to enable on December 1st, nothing to remove on December 26th.</p>
 <h2 id="what-it-looks-like">What it looks like</h2>
 <p>Everything happens in the greeting card:</p>
