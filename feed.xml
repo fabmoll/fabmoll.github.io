@@ -1,4 +1,136 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Tue, 22 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>Cloudflare's 1.1.1.1 stops answering in Belgium on January 9: what to check</title><link>https://www.fabmoll.be/posts/CloudflareDNSStopsAnsweringInBelgium.html</link><pubDate>Tue, 22 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/CloudflareDNSStopsAnsweringInBelgium.html</guid><description>Cloudflare withdraws its 1.1.1.1 public DNS resolver from Belgium on January 9, 2027 after a Brussels court order. What is confirmed, what is not, and how to check your router, Pi-hole or AdGuard Home before the date.</description><content:encoded><![CDATA[<p>Many of us typed <code>1.1.1.1</code> in a router, a Pi-hole or a phone years ago and never thought about it again. In Belgium, that setting stops working in January.</p>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fabrice Moll</title><link>https://www.fabmoll.be/index.html</link><description>Recent content on Fabrice Moll</description><generator>Hugo</generator><language>en-US</language><lastBuildDate>Wed, 23 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://www.fabmoll.be/feed.xml" rel="self" type="application/rss+xml"/><item><title>Christmas lights on a smart plug: one Home Assistant automation that always knows the right state</title><link>https://www.fabmoll.be/posts/ChristmasLightsOnASmartPlug.html</link><pubDate>Wed, 23 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/ChristmasLightsOnASmartPlug.html</guid><description>A Home Assistant automation for Christmas lights on a smart plug: a season window in a template condition, a sun condition with an offset, and a &amp;#39;desired state&amp;#39; pattern that catches up after a Home Assistant restart or when the plug comes back online. With real logbook data and the electricity cost.</description><content:encoded><![CDATA[<p>Every December, the garden lights are plugged into a smart plug. Last season, an old automation turned them on and off. It worked, as long as nothing happened at the exact moment it was supposed to act.</p>
+<p>This year I rewrote it around one idea: <strong>at every trigger, work out what the state should be now, and fix it if needed.</strong></p>
+<h2 id="what-i-wanted">What I wanted</h2>
+<ul>
+<li><strong>Only during the season</strong>: from December 1 to January 6.</li>
+<li><strong>Morning</strong>: 7 am to 9 am.</li>
+<li><strong>Evening</strong>: from 15 minutes before sunset to 10 pm.</li>
+<li><strong>Whether we are home or not.</strong> My first version had a presence condition; I removed it, the schedule alone decides.</li>
+</ul>
+<h2 id="the-usual-approach-and-why-it-breaks">The usual approach, and why it breaks</h2>
+<p>The obvious automation has one trigger per event, each with its own action: at sunset, turn on; at 10 pm, turn off. It works as long as nothing goes wrong at the exact moment of a trigger.</p>
+<p>But an automation only runs when a trigger fires. If Home Assistant restarts at 4:20 pm, it misses the sunset trigger, and the lights stay off for the whole evening. If the plug drops off Wi-Fi at 9:59 pm, it misses the &quot;off&quot; command and the lights stay on all night.</p>
+<h2 id="the-desired-state-pattern">The &quot;desired state&quot; pattern</h2>
+<p>Instead, every trigger runs <strong>the same action</strong>: check the date and the time, decide whether the lights should be on, and switch the plug only if it is not already in that state.</p>
+<p>The triggers become simple &quot;it may be time to check&quot; signals:</p>
+<ul>
+<li>the four moments of the day: 7 am, 9 am, sunset minus 15 minutes, 10 pm;</li>
+<li><strong>Home Assistant starting</strong>, to catch up after a restart or an update;</li>
+<li><strong>the plug coming back</strong> from <code>unavailable</code> or <code>unknown</code>, to catch up after a power cut or a Wi-Fi drop.</li>
+</ul>
+<p>Since the action always computes the same answer, it doesn't matter which trigger fired, or how many times.</p>
+<h2 id="the-automation">The automation</h2>
+<p>Replace <code>switch.christmas_lights</code> with your plug's switch entity.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l">Christmas lights</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;-</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">  Christmas lights on a smart plug, from December 1 to January 6:
+</span></span></span><span class="line"><span class="cl"><span class="sd">  7 am to 9 am, and from sunset (minus 15 min) to 10 pm.
+</span></span></span><span class="line"><span class="cl"><span class="sd">  Every trigger puts the plug back in the state it should be in.</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">triggers</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">time</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">at</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="s2">&#34;07:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="s2">&#34;09:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="s2">&#34;22:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">sun</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l">sunset</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">offset</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;-00:15:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="c"># Catch-up: Home Assistant restarts, or the plug comes back after a power cut</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">homeassistant</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">event</span><span class="p">:</span><span class="w"> </span><span class="l">start</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">state</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">switch.christmas_lights</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">from</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="l">unavailable</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="l">unknown</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">conditions</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">actions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">choose</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">conditions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="c"># Season: December 1 to January 6 (the automation can stay enabled all year)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">template</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">value_template</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {{ now().month == 12 or (now().month == 1 and now().day &lt;= 6) }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="c"># In the morning, or in the evening from sunset (- 15 min) to 10 pm</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">or</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">conditions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">time</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;07:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">before</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;09:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">and</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">conditions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">sun</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                    </span><span class="nt">after</span><span class="p">:</span><span class="w"> </span><span class="l">sunset</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                    </span><span class="nt">after_offset</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;-00:15:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">time</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                    </span><span class="nt">before</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;22:00:00&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">sequence</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">if</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">state</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">switch.christmas_lights</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;off&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">then</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">switch.turn_on</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="nt">target</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                  </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">switch.christmas_lights</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">default</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">if</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">state</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">switch.christmas_lights</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;on&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">then</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span>- <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l">switch.turn_off</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="nt">target</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">              </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l">switch.christmas_lights</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l">restart</span><span class="w">
+</span></span></span></code></pre></div><p>A few details that matter:</p>
+<ul>
+<li><strong>The season is a condition, not a manual toggle.</strong> The automation stays enabled all year: outside the season, every trigger simply ends in the <code>default</code> branch, which does nothing if the plug is already off. On December 1, nothing to remember.</li>
+<li><strong>The sun condition needs the time condition next to it.</strong> <code>after: sunset</code> stays true until midnight, so on its own it would keep the lights on until 00:00. Combined with <code>before: &quot;22:00:00&quot;</code>, the evening window closes at 10 pm.</li>
+<li><strong>The offset must be the same in the trigger and in the condition.</strong> The trigger fires at sunset minus 15 minutes; if the condition said plain <code>sunset</code>, it would answer &quot;not yet&quot; at that very moment and the lights would only come on at the next trigger.</li>
+<li><strong>The <code>if</code> before each command</strong> avoids sending a command that changes nothing. The logbook stays readable, and a plug that is already on is left alone.</li>
+<li><strong><code>mode: restart</code></strong>: if two triggers fire close together (Home Assistant starting and the plug coming back), the last run wins. Both compute the same answer anyway.</li>
+</ul>
+<div class="callout callout-tip" role="note">
+  <p class="callout-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7" /> <path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" /> <path d="M9.7 17l4.6 0" /> </svg><span>Tip</span></p>
+  <p>The pattern works for anything with a schedule: a heater on a plug, a pump, an aquarium light. The question is always &quot;what should the state be now?&quot;, never &quot;what just happened?&quot;.</p>
+</div><h2 id="does-it-hold-up">Does it hold up?</h2>
+<p>Here is what the logbook shows for the plug over a few days in December:</p>
+<table>
+	<thead>
+			<tr>
+					<th>Day</th>
+					<th>Morning</th>
+					<th>Evening</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Saturday 19</td>
+					<td>on 7:00, off 9:00</td>
+					<td>on 16:18, off 22:00</td>
+			</tr>
+			<tr>
+					<td>Sunday 20</td>
+					<td>on 7:00, off 9:00</td>
+					<td>plug <strong>unavailable</strong> 15:59 to 16:01, then on 16:18, off 22:00</td>
+			</tr>
+			<tr>
+					<td>Monday 21</td>
+					<td>on 7:00, off 9:00</td>
+					<td>on 16:19, off 22:00</td>
+			</tr>
+	</tbody>
+</table>
+<p>The evening time follows the sunset on its own: about 16:34 here in Belgium at the darkest time of the year, so the lights come on around 16:19.</p>
+<p>On Sunday, the plug dropped off the network for two minutes. It came back <code>off</code>, which was the right state at 16:01, so the catch-up trigger ran and changed nothing. With a plug coming back during the evening window, the same trigger would have turned the lights back on straight away.</p>
+<h2 id="what-it-costs">What it costs</h2>
+<p>The plug measures the power: my lights draw about <strong>23 W</strong>. With about 7.7 hours a day (2 in the morning, 5.7 in the evening), that is around 0.18 kWh a day, so <strong>about 6.5 kWh for the whole season</strong>. At roughly €0.30 per kWh, about €2 for five weeks of lights.</p>
+<p>I also added the plug to the Energy dashboard as an individual device, which shows the share of the lights in the daily consumption next to the fridge and the other plugs.</p>
+<h2 id="why-not-the-plugs-own-schedule">Why not the plug's own schedule?</h2>
+<p>Many smart plugs can run schedules on their own, some with sunset included, without Home Assistant. It is a fair option, and it would even survive a Home Assistant outage.</p>
+<p>I kept it in Home Assistant for three reasons: the season window (a plug schedule doesn't know about &quot;December 1 to January 6&quot;), a single place for all the automations of the house, and the plug state on the dashboard, next to its power. If your Home Assistant is less reliable than your Wi-Fi, the plug's schedule is the safer choice.</p>
+<p>Merry Christmas! 🎄</p>]]></content:encoded></item><item><title>Cloudflare's 1.1.1.1 stops answering in Belgium on January 9: what to check</title><link>https://www.fabmoll.be/posts/CloudflareDNSStopsAnsweringInBelgium.html</link><pubDate>Tue, 22 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/CloudflareDNSStopsAnsweringInBelgium.html</guid><description>Cloudflare withdraws its 1.1.1.1 public DNS resolver from Belgium on January 9, 2027 after a Brussels court order. What is confirmed, what is not, and how to check your router, Pi-hole or AdGuard Home before the date.</description><content:encoded><![CDATA[<p>Many of us typed <code>1.1.1.1</code> in a router, a Pi-hole or a phone years ago and never thought about it again. In Belgium, that setting stops working in January.</p>
 <div class="callout callout-important" role="note">
   <p class="callout-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false" > <path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M8 9h8" /> <path d="M8 13h6" /> <path d="M15 18h-2l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v5.5" /> <path d="M19 16v3" /> <path d="M19 22v.01" /> </svg><span>Checked on December 18, 2026</span></p>
   <p>This is a moving story: Cloudflare has appealed, and the date already changed once (from January 2 to January 9). Every fact below gives its source and date, all listed at the end.</p>
