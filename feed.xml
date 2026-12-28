@@ -856,33 +856,76 @@
 <p>The battery alerts look at <strong>every</strong> battery entity in the house instead of a list I maintain. A sensor added next month will be covered without touching anything. Where I could not do that (room pop-ups have their own layout), I accept the manual work, but anything that is a <em>rule</em> (&quot;all batteries&quot;, &quot;all valves&quot;) should not depend on me remembering to update a list.</p>
 <h2 id="a-battery-story">A battery story</h2>
 <p>One last small feature I like: Home Assistant does not know when you change batteries, it only sees the level jump up. A template sensor now watches for a jump of 30 points or more and records the device and the date. Six months from now, &quot;when did I last change that one?&quot; will have an answer.</p>
+<p><strong>Updated on December 28, 2026.</strong> My first version recorded the jump immediately, and it was wrong. One morning it announced new batteries in a radiator valve that nobody had touched. The old ones were dying: the valve restarted ten times in five hours, and after each restart it reported 100 % for almost a minute before giving the real level, around 20 %. So a jump now has to <strong>last 10 minutes</strong> before it counts. Replayed on that day's data, the first version sees 11 battery changes, the new one only the real one, that evening.</p>
 <details>
 <summary>Show the battery change tracker</summary>
-<p>A trigger-based template sensor listens to every state change and keeps a <code>history</code> attribute (device → date). Trigger-based sensors restore their state and attributes after a restart.</p>
+<p>A trigger-based template sensor listens to every state change. A jump first goes into the <code>pending</code> attribute. If the level drops back, it is forgotten; if it is still high after 10 minutes, it moves to the <code>history</code> attribute (device → date), with the time of the jump. Trigger-based sensors restore their state and attributes after a restart.</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">template</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">triggers</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">event</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">event_type</span><span class="p">:</span><span class="w"> </span><span class="l">state_changed</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">level</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l">time_pattern</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">minutes</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;/1&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">check</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">conditions</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l">template</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">value_template</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
-</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set n = trigger.event.data.new_state %}
-</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set o = trigger.event.data.old_state %}
-</span></span></span><span class="line"><span class="cl"><span class="sd">          {{ n is not none and o is not none
-</span></span></span><span class="line"><span class="cl"><span class="sd">             and n.attributes.device_class is defined and n.attributes.device_class == &#39;battery&#39;
-</span></span></span><span class="line"><span class="cl"><span class="sd">             and not n.entity_id.endswith(&#39;_battery_level&#39;)
-</span></span></span><span class="line"><span class="cl"><span class="sd">             and is_number(n.state) and is_number(o.state)
-</span></span></span><span class="line"><span class="cl"><span class="sd">             and (n.state | float - o.state | float) &gt;= 30 }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% set waiting = state_attr(&#39;sensor.battery_changes&#39;, &#39;pending&#39;) or {} %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% if trigger.id == &#39;check&#39; %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ waiting | count &gt; 0 }}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% else %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set n = trigger.event.data.new_state %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set o = trigger.event.data.old_state %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ n is not none and o is not none
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and n.attributes.device_class is defined and n.attributes.device_class == &#39;battery&#39;
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and not n.entity_id.endswith(&#39;_battery_level&#39;)
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and is_number(n.state)
+</span></span></span><span class="line"><span class="cl"><span class="sd">               and ((is_number(o.state) and (n.state | float - o.state | float) &gt;= 30)
+</span></span></span><span class="line"><span class="cl"><span class="sd">                    or (n.entity_id in waiting
+</span></span></span><span class="line"><span class="cl"><span class="sd">                        and n.state | float &lt; waiting[n.entity_id][&#39;before&#39;] + 30)) }}
+</span></span></span><span class="line"><span class="cl"><span class="sd">          {% endif %}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">actions</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">variables</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">delay_minutes</span><span class="p">:</span><span class="w"> </span><span class="m">10</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">waiting</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ state_attr(&#39;sensor.battery_changes&#39;, &#39;pending&#39;) or {} }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">past</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ state_attr(&#39;sensor.battery_changes&#39;, &#39;history&#39;) or {} }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">result</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set w = namespace(l=[]) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set h = namespace(l=past.items() | list, latest=none) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% if trigger.id == &#39;check&#39; %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {# every minute: confirm the jumps that lasted long enough #}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% for e, p in waiting.items() %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% set age = (now() - as_datetime(p[&#39;since&#39;])).total_seconds() %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% if age &lt; delay_minutes * 60 or not is_number(states(e)) %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                  {% set w.l = w.l + [(e, p)] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% else %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                  {% set h.l = h.l + [(p[&#39;name&#39;], p[&#39;since&#39;])] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                  {% set h.latest = p[&#39;name&#39;] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% else %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {# the level moved: forget this device, then add it again if it is a new jump #}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% set n = trigger.event.data.new_state %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% set o = trigger.event.data.old_state %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% for e, p in waiting.items() if e != n.entity_id %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% set w.l = w.l + [(e, p)] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% endfor %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% if is_number(o.state) and (n.state | float - o.state | float) &gt;= 30 %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">                {% set w.l = w.l + [(n.entity_id, {&#39;name&#39;: n.name | replace(&#39; Battery&#39;, &#39;&#39;),
+</span></span></span><span class="line"><span class="cl"><span class="sd">                                                   &#39;before&#39;: o.state | float,
+</span></span></span><span class="line"><span class="cl"><span class="sd">                                                   &#39;since&#39;: now().isoformat()})] %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">              {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {% endif %}
+</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ {&#39;pending&#39;: dict(w.l), &#39;history&#39;: dict(h.l), &#39;latest&#39;: h.latest} }}</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">sensor</span><span class="p">:</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Battery changes</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">unique_id</span><span class="p">:</span><span class="w"> </span><span class="l">battery_changes</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">icon</span><span class="p">:</span><span class="w"> </span><span class="l">mdi:battery-sync-outline</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ trigger.event.data.new_state.name | replace(&#39; Battery&#39;, &#39;&#39;) }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ result.latest or states(&#39;sensor.battery_changes&#39;) }}&#34;</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">attributes</span><span class="p">:</span><span class="w">
-</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">history</span><span class="p">:</span><span class="w"> </span><span class="p">&gt;</span><span class="sd">
-</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set name = trigger.event.data.new_state.name | replace(&#39; Battery&#39;, &#39;&#39;) %}
-</span></span></span><span class="line"><span class="cl"><span class="sd">            {% set before = this.attributes.history | default({}) %}
-</span></span></span><span class="line"><span class="cl"><span class="sd">            {{ dict((before.items() | list) + [(name, now().isoformat())]) }}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">history</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ result.history }}&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">pending</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;{{ result.pending }}&#34;</span><span class="w">
 </span></span></span></code></pre></div></details>
 <p>Next week: weather, pollen, and a surprising number about the humidity in the bedrooms.</p>]]></content:encoded></item><item><title>A home that speaks only when it matters (2/6): an app-like dashboard</title><link>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</link><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.fabmoll.be/posts/AnAppLikeHomeAssistantDashboard.html</guid><description>Second part of the series: how I designed a mobile-first Home Assistant dashboard with Bubble Card, Mushroom and card-mod, by iterating on mockups before writing YAML, with rooms in pop-ups and a consistent colour language.</description><content:encoded><![CDATA[<p>Part 1 of this series was about <a href="/posts/TidyUpHomeAssistantWithPackages">tidying up the configuration</a>. This week: the dashboard, the part the whole family actually sees.</p>
 <p>My goal was a dashboard for the <strong>phone first</strong>, that feels like an app rather than a control panel, and that shows <strong>what needs attention</strong> instead of listing every entity in the house.</p>
